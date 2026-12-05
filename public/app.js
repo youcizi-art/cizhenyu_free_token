@@ -271,7 +271,12 @@ function renderCatalog() {
                  <button type="button" class="btn danger ghost" data-del-prov="${escapeHtml(p.id)}">删除</button>`
               : ""
           }
-          <button type="button" class="btn primary" data-connect="${escapeHtml(p.id)}">填入密钥</button>
+          ${
+            p.id === "cloudflare-workers-ai"
+              ? `<button type="button" class="btn primary" data-cf-auto>一键设置</button>
+                 <button type="button" class="btn ghost" data-connect="${escapeHtml(p.id)}">手动填写</button>`
+              : `<button type="button" class="btn primary" data-connect="${escapeHtml(p.id)}">填入密钥</button>`
+          }
         </div>
       </article>`;
     })
@@ -279,6 +284,9 @@ function renderCatalog() {
 
   root.querySelectorAll("[data-connect]").forEach((btn) => {
     btn.addEventListener("click", () => openConnect(btn.getAttribute("data-connect")));
+  });
+  root.querySelectorAll("[data-cf-auto]").forEach((btn) => {
+    btn.addEventListener("click", () => void autoConnectWorkersAi(btn));
   });
   root.querySelectorAll("[data-open]").forEach((btn) => {
     btn.addEventListener("click", () => openExternal(btn.getAttribute("data-open")));
@@ -465,9 +473,12 @@ function openConnect(providerId) {
   $("connEditId").value = "";
   $("connProviderId").value = p.id;
   $("connectTitle").textContent = `连接 ${p.name}`;
-  $("connectHint").textContent = p.signupUrl
-    ? "若尚未注册，请先点卡片上的「去注册」，拿到 Key 后再粘贴到这里。"
-    : "填写自定义 OpenAI 兼容地址与密钥。";
+  $("connectHint").textContent =
+    p.id === "cloudflare-workers-ai"
+      ? "优先用卡片上的「一键设置」复用磁帧鱼已登录的 Cloudflare。此处仅作手动兜底：粘贴 API Token，并把 Base URL 中的 {account_id} 换成 Account ID。"
+      : p.signupUrl
+        ? "若尚未注册，请先点卡片上的「去注册」，拿到 Key 后再粘贴到这里。"
+        : "填写自定义 OpenAI 兼容地址与密钥。";
   $("connLabel").value = p.name;
   $("connBaseUrl").value = p.baseUrl || "";
   $("baseUrlField").style.display = "block";
@@ -485,6 +496,38 @@ function openConnect(providerId) {
           ? 20
           : 30;
   $("connectDialog").showModal();
+}
+
+async function autoConnectWorkersAi(btn) {
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "设置中…";
+  }
+  try {
+    const res = await fetch("/api/connections/cloudflare-workers-ai/auto", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ openAuth: true }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      applyConfigPayload(data);
+      toast(data.message || "Workers AI 已一键设置完成");
+      return;
+    }
+    if (data.needAuth) {
+      toast("请在磁帧鱼客户端完成 Cloudflare 授权后，再点一次「一键设置」");
+      return;
+    }
+    toast(data.error || "一键设置失败");
+  } catch (e) {
+    toast(String(e?.message || e) || "一键设置失败");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "一键设置";
+    }
+  }
 }
 
 function selectedProtocol() {

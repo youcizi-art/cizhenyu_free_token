@@ -326,7 +326,7 @@
         "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b"
       ],
       "quotaHint": "约 10,000 Neurons/天（账户共享）",
-      "notes": "Base URL 把 {account_id} 换成你的 Account ID；API Token 需 Workers AI 权限。"
+      "notes": "磁帧鱼已登录 Cloudflare 时可一键设置；手动时需替换 Base URL 的 {account_id}，Token 需 Workers AI 权限。"
     },
     {
       "id": "siliconflow",

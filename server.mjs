@@ -45,6 +45,11 @@ import {
   wireStatus,
 } from "./lib/agent_wire.mjs";
 import { ROOT, ensureHome, portPath, pidPath, defaultPort } from "./lib/paths.mjs";
+import { fetchCfCredentials, openCfAuth } from "./lib/bridge_client.mjs";
+
+const CF_WORKERS_AI_PROVIDER = "cloudflare-workers-ai";
+const CF_WORKERS_AI_BASE =
+  "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1";
 
 ensureHome();
 writeFileSync(pidPath(), String(process.pid), "utf8");
@@ -383,8 +388,82 @@ async function handle(req, res) {
     return;
   }
 
+  if (
+    path === `/api/connections/${CF_WORKERS_AI_PROVIDER}/auto` &&
+    req.method === "POST"
+  ) {
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      body = {};
+    }
+    const openAuthIfNeeded = body.openAuth !== false;
+    let creds;
+    try {
+      creds = await fetchCfCredentials();
+    } catch (e) {
+      sendJson(res, 502, {
+        error: String(e?.message || e),
+        needAuth: false,
+        bridgeOffline: true,
+      });
+      return;
+    }
+    if (!creds?.authorized || !creds?.accountId || !creds?.apiToken) {
+      if (openAuthIfNeeded) {
+        try {
+          await openCfAuth("Free Token Gateway：一键设置 Cloudflare Workers AI");
+        } catch {
+          // 开窗失败仍返回 needAuth，由 UI 提示用户去 Deploy 授权
+        }
+      }
+      sendJson(res, 409, {
+        error: creds?.message || "Cloudflare 未授权，请先在磁帧鱼客户端完成授权",
+        needAuth: true,
+      });
+      return;
+    }
+    const accountId = String(creds.accountId).trim();
+    const apiToken = String(creds.apiToken).trim();
+    const prov = getProvider(CF_WORKERS_AI_PROVIDER);
+    const baseUrl = CF_WORKERS_AI_BASE.replace("{account_id}", accountId);
+    const existing = (cfg.connections || []).find(
+      (c) => c.providerId === CF_WORKERS_AI_PROVIDER,
+    );
+    const saved = upsertConnection(cfg, {
+      id: existing?.id || genId("conn"),
+      providerId: CF_WORKERS_AI_PROVIDER,
+      label: existing?.label || prov?.name || "Cloudflare Workers AI",
+      apiKey: apiToken,
+      baseUrl,
+      models:
+        Array.isArray(existing?.models) && existing.models.length
+          ? existing.models
+          : [...(prov?.models || [])],
+      enabled: true,
+      priority: existing?.priority ?? (Number(prov?.defaultPriority) || 10),
+      tier: existing?.tier || prov?.tier || "free",
+      capabilities: existing?.capabilities,
+    });
+    const wire = tryApplyWire();
+    sendJson(res, 200, {
+      ...publicConfigView(saved),
+      wire,
+      autoConnected: true,
+      accountId,
+      message: "已使用磁帧鱼 Cloudflare 授权完成 Workers AI 连接",
+    });
+    return;
+  }
+
   if (path.startsWith("/api/connections/") && req.method === "DELETE") {
     const id = decodeURIComponent(path.slice("/api/connections/".length));
+    // 避免误删「…/auto」路径（已在上方处理）
+    if (id.includes("/")) {
+      sendJson(res, 404, { error: "not found" });
+      return;
+    }
     const saved = removeConnection(cfg, id);
     const wire = tryApplyWire();
     sendJson(res, 200, { ...publicConfigView(saved), wire });

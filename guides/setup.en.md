@@ -19,6 +19,7 @@ Upstream secrets stay in `home/config.json` only.
 1. Install and **start** Free Token Gateway in Deploy Ops → Tools.
 2. Click **Configure** (top-level WebView, same pattern as CMS/CRM).
 3. In **Catalog**, open signup links, create keys, then **Connect** and paste them.
+   - **Cloudflare Workers AI**: use **One-click setup** to reuse the Cloudflare account already authorized in Deploy (no need to paste another API token). If not authorized yet, Deploy’s CF auth dialog opens — authorize, then click again.
 4. Under **Strategy**, set default to `cizhenyu/auto`, then save & rewire.
 5. **Reopen** DSH / OpenCode (running windows do not pick up model changes).
    - Daily: **cizhenyu/auto** — text vs vision by request content; on 429/quota remaps within the same modality pool.

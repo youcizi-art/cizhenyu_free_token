@@ -23,7 +23,7 @@
 5. **重新打开** DSH / OpenCode（接线/停止后会杀掉旧进程；请从运营页再开）。
    - 日常选 **cizhenyu/auto**：纯文本走文本池，带图走视觉池；额度/429 时同池内换家并改写上游模型。
    - 也可钉死 **auto-text** / **auto-vision**；视觉池按**单模型**能力过滤。
-   - Cloudflare Workers AI：Base URL 须把 `{account_id}` 换成真实 ID，否则该连接不参与路由。
+   - Cloudflare Workers AI：点「一键设置」复用磁帧鱼已登录的 Cloudflare（Account ID + API Token）；未授权时会弹出 Deploy 授权窗。手动填写时 Base URL 须把 `{account_id}` 换成真实 ID，否则该连接不参与路由。
    - 网关不再改写 DSH `.credentials.yaml`；若曾出现 Messages transport failed，先停网关，再重开 DSH 并重新保存官方 DeepSeek Key。
    - 聊天附件：图片 → 视觉；txt/md/csv/json/代码等 → 抽文本；其它类型返回 `unsupported_file`。
    - 生图 API 无上游时返回 `no_image_gen_upstream`（不会用聊天模型假装生图）。
