@@ -374,7 +374,7 @@
       "tier": "free",
       "protocol": "openai",
       "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
-      "signupUrl": "https://open.bigmodel.cn/usercenter/apikeys",
+      "signupUrl": "https://www.bigmodel.cn/invite?icode=WKby0kb6eflGNgIr0Exce2czbXFgPRGIalpycrEwJ28%3D",
       "docsUrl": "https://docs.bigmodel.cn/",
       "models": [
         "glm-5.3-flash",
@@ -416,19 +416,24 @@
     },
     {
       "id": "moonshot",
-      "name": "Moonshot 月之暗面 Kimi",
+      "name": "Kimi 月之暗面（Moonshot）",
       "tier": "trial",
       "protocol": "openai",
       "baseUrl": "https://api.moonshot.cn/v1",
-      "signupUrl": "https://platform.moonshot.cn/console/api-keys",
-      "docsUrl": "https://platform.moonshot.cn/docs",
+      "signupUrl": "https://platform.kimi.com/console/api-keys",
+      "docsUrl": "https://platform.kimi.com/docs",
       "models": [
         "kimi-k3.1-pro",
         "kimi-k3.1-pro-highspeed",
         "kimi-k3"
       ],
+      "modelCapabilities": {
+        "kimi-k3.1-pro": ["text", "image", "video"],
+        "kimi-k3.1-pro-highspeed": ["text", "image", "video"],
+        "kimi-k3": ["text", "image", "video"]
+      },
       "quotaHint": "新用户常有免费额度",
-      "notes": "moonshot-v1-*、kimi-latest、kimi-thinking-preview 等已对官方标为下线/不对新用户开放。"
+      "notes": "开放平台已迁至 platform.kimi.com（控制台 API Key 为新版）；国内 baseUrl 仍为 api.moonshot.cn/v1。优先 kimi-k3.1-pro / highspeed；K3 支持图/视频。K2 系列对新用户逐步关闭，moonshot-v1-* 等已下线。"
     },
     {
       "id": "dashscope",

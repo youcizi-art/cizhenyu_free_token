@@ -39,6 +39,7 @@ import {
   resetRouteStats,
   flushRouteStats,
 } from "./lib/route_stats.mjs";
+import { loadObservability } from "./lib/observability.mjs";
 import {
   applyOnGatewayUp,
   restoreOnGatewayDown,
@@ -298,6 +299,11 @@ async function handle(req, res) {
     return;
   }
 
+  if (path === "/api/observability" && req.method === "GET") {
+    sendJson(res, 200, { ok: true, ...loadObservability(), strategy: cfg.strategy });
+    return;
+  }
+
   if (path === "/api/wire/apply" && req.method === "POST") {
     sendJson(res, 200, tryApplyWire());
     return;
@@ -506,7 +512,9 @@ async function handle(req, res) {
       });
       return;
     }
-    const result = await proxyAnthropicMessages(loadConfig(), body);
+    const result = await proxyAnthropicMessages(loadConfig(), body, {
+      headers: req.headers || {},
+    });
     if (result.status >= 400) {
       sendJson(res, result.status, result.body, result.headers || {});
       return;
@@ -532,11 +540,12 @@ async function handle(req, res) {
       return;
     }
     const live = loadConfig();
+    const hdrs = req.headers || {};
     if (body.stream) {
-      await proxyChatCompletionsStream(live, body, res);
+      await proxyChatCompletionsStream(live, body, res, { headers: hdrs });
       return;
     }
-    const result = await proxyChatCompletions(live, body);
+    const result = await proxyChatCompletions(live, body, { headers: hdrs });
     sendJson(res, result.status, result.body, result.headers || {});
     return;
   }

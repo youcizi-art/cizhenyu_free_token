@@ -19,9 +19,10 @@
 1. 在 Deploy「运营 → 工具箱」安装并**启动** Free Token Gateway。
 2. 点**配置**，打开本机配置页（与 CMS/CRM 同款顶级窗口）。
 3. **商家目录**：点「去注册」到官网拿免费/试用 Key，再「填入密钥」保存连接。
-4. **策略与状态**：默认模型选 `cizhenyu/auto`（按请求自动分流文本/看图）；确认后点「保存策略并重新接线」。
+4. **策略与状态**：默认模型选 `cizhenyu/auto`；默认档位 **work**（Workers AI / 付费优先 + Project Memory 注入）。闲聊试模用请求头 `X-Cizhenyu-Lane: economy` 或切 economy。确认后点「保存策略并重新接线」。
 5. **重新打开** DSH / OpenCode（接线/停止后会杀掉旧进程；请从运营页再开）。
-   - 日常选 **cizhenyu/auto**：纯文本走文本池，带图走视觉池；额度/429 时同池内换家并改写上游模型。
+   - 日常选 **cizhenyu/auto**：纯文本走文本池，带图走视觉池；work 档优先 Cloudflare Workers AI，不再默认免费轮换。
+   - Project Memory（`:20190`）在 work 档会按项目注入短上下文包；也可用 MCP `project_memory_*`。
    - 也可钉死 **auto-text** / **auto-vision**；视觉池按**单模型**能力过滤。
    - Cloudflare Workers AI：点「一键设置」复用磁帧鱼已登录的 Cloudflare（Account ID + API Token）；未授权时会弹出 Deploy 授权窗。手动填写时 Base URL 须把 `{account_id}` 换成真实 ID，否则该连接不参与路由。
    - 网关不再改写 DSH `.credentials.yaml`；若曾出现 Messages transport failed，先停网关，再重开 DSH 并重新保存官方 DeepSeek Key。
