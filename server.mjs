@@ -15,6 +15,7 @@ import {
   saveConfig,
   publicConfigView,
   listModelIds,
+  listModelCatalog,
   effectiveDefaultModel,
   upsertConnection,
   removeConnection,
@@ -43,10 +44,20 @@ import { loadObservability } from "./lib/observability.mjs";
 import {
   applyOnGatewayUp,
   restoreOnGatewayDown,
+  resumeWireIfPreferred,
   wireStatus,
 } from "./lib/agent_wire.mjs";
 import { ROOT, ensureHome, portPath, pidPath, defaultPort } from "./lib/paths.mjs";
 import { fetchCfCredentials, openCfAuth } from "./lib/bridge_client.mjs";
+import {
+  ensureGateway,
+  listGateways,
+  listGatewayCapableProviders,
+  providerSupportsGateway,
+  resolveCfAuth,
+  sanitizeGatewayId,
+  syncProviderKeysToGateway,
+} from "./lib/cf_ai_gateway.mjs";
 
 const CF_WORKERS_AI_PROVIDER = "cloudflare-workers-ai";
 const CF_WORKERS_AI_BASE =
@@ -120,13 +131,24 @@ function serveStatic(res, rel) {
 }
 
 function modelsPayload(cfg) {
-  return listModelIds(cfg).map((id) => ({
-    id,
-    object: "model",
-    created: 0,
-    owned_by: "cizhenyu-free-token",
-    display_name: id,
-  }));
+  const catalog = listModelCatalog(cfg);
+  const byId = new Map(catalog.map((r) => [r.id, r]));
+  return listModelIds(cfg).map((id) => {
+    const row = byId.get(id);
+    return {
+      id,
+      object: "model",
+      created: 0,
+      owned_by: row?.providerId || "cizhenyu-free-token",
+      display_name: row?.logical
+        ? id
+        : row
+          ? `${row.label}: ${row.upstreamModelId}`
+          : id,
+      provider_id: row?.providerId || null,
+      upstream_model_id: row?.upstreamModelId || id,
+    };
+  });
 }
 
 function tryApplyWire() {
@@ -330,6 +352,12 @@ async function handle(req, res) {
     if (typeof body.defaultModel === "string") next.defaultModel = body.defaultModel.trim();
     if (body.strategy && typeof body.strategy === "object") {
       next.strategy = { ...next.strategy, ...body.strategy };
+      if (Array.isArray(body.strategy.injectedModelIds)) {
+        next.strategy.injectedModelIds = body.strategy.injectedModelIds.map(String);
+      }
+    }
+    if (body.cfAiGateway && typeof body.cfAiGateway === "object") {
+      next.cfAiGateway = { ...(next.cfAiGateway || {}), ...body.cfAiGateway };
     }
     if (body.rotateLocalKey === true) {
       next.localApiKey = `sk-cizhenyu-${randomUUID().replace(/-/g, "").slice(0, 32)}`;
@@ -388,9 +416,264 @@ async function handle(req, res) {
       priority: body.priority,
       tier: body.tier || prev?.tier || prov?.tier || "paid",
       capabilities: body.capabilities || prev?.capabilities,
+      requestHeaders: body.requestHeaders || prev?.requestHeaders,
+      cfAiGateway: body.cfAiGateway || prev?.cfAiGateway,
     });
     const wire = tryApplyWire();
     sendJson(res, 200, { ...publicConfigView(saved), wire });
+    return;
+  }
+
+  if (path === "/api/cf-ai-gateway" && req.method === "GET") {
+    const routePreview = (cfg.connections || [])
+      .filter((c) => c.enabled !== false && String(c.apiKey || "").trim())
+      .map((c) => ({
+        providerId: c.providerId,
+        label: c.label,
+        supported: providerSupportsGateway(c.providerId),
+      }));
+    const auth = await resolveCfAuth({ openAuth: false });
+    if (!auth.ok) {
+      sendJson(res, 200, {
+        ok: false,
+        needAuth: Boolean(auth.needAuth),
+        bridgeOffline: Boolean(auth.bridgeOffline),
+        error: auth.error,
+        cfAiGateway: cfg.cfAiGateway,
+        capableProviders: listGatewayCapableProviders(),
+        connections: routePreview,
+        mode: "transport",
+      });
+      return;
+    }
+    try {
+      const gateways = await listGateways(auth.accountId, auth.apiToken);
+      sendJson(res, 200, {
+        ok: true,
+        accountId: auth.accountId,
+        gateways,
+        cfAiGateway: cfg.cfAiGateway,
+        capableProviders: listGatewayCapableProviders(),
+        connections: routePreview,
+        mode: "transport",
+      });
+    } catch (e) {
+      sendJson(res, 200, {
+        ok: false,
+        error: e?.message || String(e),
+        accountId: auth.accountId,
+        cfAiGateway: cfg.cfAiGateway,
+        capableProviders: listGatewayCapableProviders(),
+        connections: routePreview,
+        mode: "transport",
+      });
+    }
+    return;
+  }
+
+  if (path === "/api/cf-ai-gateway/ensure" && req.method === "POST") {
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      body = {};
+    }
+    const auth = await resolveCfAuth({ openAuth: body.openAuth !== false });
+    if (!auth.ok) {
+      sendJson(res, auth.needAuth ? 409 : 502, {
+        ok: false,
+        needAuth: Boolean(auth.needAuth),
+        bridgeOffline: Boolean(auth.bridgeOffline),
+        error: auth.error,
+      });
+      return;
+    }
+    const gatewayId = sanitizeGatewayId(body.gatewayId || cfg.cfAiGateway?.gatewayId || "cizhenyu");
+    try {
+      const ensured = await ensureGateway(auth.accountId, auth.apiToken, gatewayId);
+      const saved = saveConfig({
+        ...cfg,
+        cfAiGateway: {
+          ...(cfg.cfAiGateway || {}),
+          gatewayId,
+          accountId: auth.accountId,
+          // 不落盘长期 Token；运行时从 bridge 取
+          transportV1: 1,
+        },
+      });
+      sendJson(res, 200, {
+        ok: true,
+        created: ensured.created,
+        gateway: ensured.gateway,
+        gateways: ensured.gateways,
+        accountId: auth.accountId,
+        cfAiGateway: saved.cfAiGateway,
+      });
+    } catch (e) {
+      sendJson(res, 502, { ok: false, error: e?.message || String(e) });
+    }
+    return;
+  }
+
+  /** 启用/保存出站通道（不再创建假商家连接） */
+  if (path === "/api/cf-ai-gateway/enable" && req.method === "POST") {
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      body = {};
+    }
+    const auth = await resolveCfAuth({ openAuth: body.openAuth !== false });
+    if (!auth.ok) {
+      sendJson(res, auth.needAuth ? 409 : 502, {
+        ok: false,
+        needAuth: Boolean(auth.needAuth),
+        bridgeOffline: Boolean(auth.bridgeOffline),
+        error: auth.error,
+      });
+      return;
+    }
+    const gatewayId = sanitizeGatewayId(body.gatewayId || cfg.cfAiGateway?.gatewayId || "cizhenyu");
+    const enabled = body.enabled !== false;
+    try {
+      const ensured = enabled
+        ? await ensureGateway(auth.accountId, auth.apiToken, gatewayId)
+        : { created: false, gateway: { id: gatewayId }, gateways: [] };
+      const lanes =
+        Array.isArray(body.lanes) && body.lanes.length
+          ? body.lanes.map(String)
+          : cfg.cfAiGateway?.lanes || ["work"];
+      const saved = saveConfig({
+        ...cfg,
+        connections: (cfg.connections || []).filter(
+          (c) => c.providerId !== "cloudflare-ai-gateway",
+        ),
+        cfAiGateway: {
+          ...(cfg.cfAiGateway || {}),
+          enabled,
+          gatewayId,
+          accountId: auth.accountId,
+          lanes,
+          forceAllLanes: Boolean(body.forceAllLanes),
+          useByok: Boolean(body.useByok ?? cfg.cfAiGateway?.useByok),
+          transportV1: 1,
+          lastSyncedAt: new Date().toISOString(),
+        },
+      });
+      sendJson(res, 200, {
+        ok: true,
+        created: ensured.created,
+        gateway: ensured.gateway,
+        message: enabled
+          ? `已启用出站通道 AI Gateway「${gatewayId}」（work 档默认经 Gateway；模型仍用「我的连接」）`
+          : `已关闭出站通道，请求将直连各商家`,
+        ...publicConfigView(saved),
+      });
+    } catch (e) {
+      sendJson(res, 502, { ok: false, error: e?.message || String(e) });
+    }
+    return;
+  }
+
+  /** 兼容旧按钮：转到 enable */
+  if (path === "/api/cf-ai-gateway/apply" && req.method === "POST") {
+    req.url = "/api/cf-ai-gateway/enable";
+    // fallthrough by re-calling is messy; duplicate thin wrapper
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      body = {};
+    }
+    body.enabled = body.enabled !== false;
+    const auth = await resolveCfAuth({ openAuth: body.openAuth !== false });
+    if (!auth.ok) {
+      sendJson(res, auth.needAuth ? 409 : 502, {
+        ok: false,
+        needAuth: Boolean(auth.needAuth),
+        error: auth.error,
+      });
+      return;
+    }
+    const gatewayId = sanitizeGatewayId(body.gatewayId || cfg.cfAiGateway?.gatewayId || "cizhenyu");
+    try {
+      const ensured = await ensureGateway(auth.accountId, auth.apiToken, gatewayId);
+      const saved = saveConfig({
+        ...cfg,
+        connections: (cfg.connections || []).filter(
+          (c) => c.providerId !== "cloudflare-ai-gateway",
+        ),
+        cfAiGateway: {
+          ...(cfg.cfAiGateway || {}),
+          enabled: true,
+          gatewayId,
+          accountId: auth.accountId,
+          lanes: ["work"],
+          transportV1: 1,
+          lastSyncedAt: new Date().toISOString(),
+        },
+      });
+      sendJson(res, 200, {
+        ok: true,
+        created: ensured.created,
+        gateway: ensured.gateway,
+        message: `已启用出站通道「${gatewayId}」`,
+        ...publicConfigView(saved),
+      });
+    } catch (e) {
+      sendJson(res, 502, { ok: false, error: e?.message || String(e) });
+    }
+    return;
+  }
+
+  if (path === "/api/cf-ai-gateway/sync-byok" && req.method === "POST") {
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      body = {};
+    }
+    const auth = await resolveCfAuth({ openAuth: body.openAuth !== false });
+    if (!auth.ok) {
+      sendJson(res, auth.needAuth ? 409 : 502, {
+        ok: false,
+        needAuth: Boolean(auth.needAuth),
+        error: auth.error,
+      });
+      return;
+    }
+    const gatewayId = sanitizeGatewayId(body.gatewayId || cfg.cfAiGateway?.gatewayId || "cizhenyu");
+    try {
+      await ensureGateway(auth.accountId, auth.apiToken, gatewayId);
+      const results = await syncProviderKeysToGateway(
+        auth.accountId,
+        auth.apiToken,
+        gatewayId,
+        cfg.connections || [],
+      );
+      const okCount = results.filter((r) => r.ok).length;
+      const saved = saveConfig({
+        ...cfg,
+        cfAiGateway: {
+          ...(cfg.cfAiGateway || {}),
+          gatewayId,
+          accountId: auth.accountId,
+          useByok: body.useByok !== false,
+          enabled: cfg.cfAiGateway?.enabled !== false ? true : cfg.cfAiGateway?.enabled,
+          byokSyncedAt: new Date().toISOString(),
+          transportV1: 1,
+        },
+      });
+      sendJson(res, 200, {
+        ok: true,
+        synced: okCount,
+        results,
+        message: `已同步 ${okCount}/${results.length} 个商家 Key 到 Gateway BYOK`,
+        cfAiGateway: saved.cfAiGateway,
+      });
+    } catch (e) {
+      sendJson(res, 502, { ok: false, error: e?.message || String(e) });
+    }
     return;
   }
 
@@ -594,12 +877,10 @@ createServer((req, res) => {
   });
 }).listen(port, "127.0.0.1", () => {
   console.log(`cizhenyu-free-token http://127.0.0.1:${port}`);
-  // 不在启动时自动改写 Agent：避免未就绪/错误模型配置拖死 DSH/OpenCode 开窗。
-  // 用户在 UI「保存策略并重新接线」或「重新接线」时再 apply。
   try {
-    const w = wireStatus();
+    const w = resumeWireIfPreferred();
     console.log(
-      `agent wire ready=${(w.models || []).length > 0} models=${(w.models || []).join(",") || "none"}`,
+      `agent wire models=${(w.models || []).length} dsh=${w.dshWired} opencode=${w.opencodeWired}`,
     );
   } catch (e) {
     console.log(`agent wire status: ${e?.message || e}`);

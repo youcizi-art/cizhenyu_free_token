@@ -12,7 +12,7 @@
         <div>
           <p class="brand-kicker">Cizhenyu</p>
           <h1>Free Token Gateway</h1>
-          <p class="header-sub">策展免费 / 试用上游；cizhenyu/auto 按内容自动分流文本与看图，额度耗尽时在同能力池内换家。</p>
+          <p class="header-sub">统一管理免费 / 付费上游；Agent 可选 auto 或任意已连接物理模型；支持 Cloudflare AI Gateway 真实接入。</p>
         </div>
         <div id="wireBadge" class="badge" aria-live="polite">…</div>
       </header>
@@ -23,6 +23,9 @@
         </button>
         <button type="button" class="tab" data-tab="connections" role="tab" aria-selected="false">
           我的连接
+        </button>
+        <button type="button" class="tab" data-tab="cf-gateway" role="tab" aria-selected="false">
+          CF AI Gateway
         </button>
         <button type="button" class="tab" data-tab="strategy" role="tab" aria-selected="false">
           策略与状态
@@ -52,6 +55,59 @@
         <div id="connList" class="conn-grid"></div>
       </section>
 
+      <section id="panel-cf-gateway" class="panel" role="tabpanel">
+        <p class="panel-intro">
+          Cloudflare AI Gateway 是<strong>出站通道</strong>，不是又一个商家。模型与 Key 仍只在「我的连接」配置一份；开启后 work 档请求经 Gateway 转发（日志/缓存/限流）。
+        </p>
+        <div class="strategy-grid">
+          <div class="surface-card">
+            <h2>出站通道</h2>
+            <p class="card-desc" id="cfGwStatus">加载中…</p>
+            <div class="option-stack" style="margin-bottom: 1rem">
+              <label class="option-card">
+                <input type="checkbox" id="cfGwEnabled" />
+                <span class="opt-text">
+                  <span class="opt-title">启用 CF AI Gateway 出站</span>
+                  <span class="opt-desc">work 档默认走 Gateway；economy 仍直连免费池。不支持的商家自动直连。</span>
+                </span>
+              </label>
+              <label class="option-card">
+                <input type="checkbox" id="cfGwForceAll" />
+                <span class="opt-text">
+                  <span class="opt-title">全部档位都走 Gateway</span>
+                  <span class="opt-desc">连 economy 也经 Gateway（一般不需要）</span>
+                </span>
+              </label>
+              <label class="option-card">
+                <input type="checkbox" id="cfGwUseByok" />
+                <span class="opt-text">
+                  <span class="opt-title">使用 CF BYOK（出站不带商家 Key）</span>
+                  <span class="opt-desc">需先点「同步 Key 到 BYOK」；之后由 Gateway 代填上游密钥</span>
+                </span>
+              </label>
+            </div>
+            <div class="field-grid">
+              <label class="field span-2">
+                <span>Gateway 名称（id）</span>
+                <input id="cfGatewayId" placeholder="例如 cizhenyu" maxlength="64" />
+              </label>
+            </div>
+            <div class="card-actions" style="margin-top: 1rem; flex-wrap: wrap; gap: 0.5rem">
+              <button type="button" id="btnCfGwRefresh" class="btn">刷新</button>
+              <button type="button" id="btnCfGwEnsure" class="btn">创建/确认网关</button>
+              <button type="button" id="btnCfGwSyncByok" class="btn">同步 Key 到 BYOK</button>
+              <button type="button" id="btnCfGwApply" class="btn primary">保存通道设置</button>
+            </div>
+          </div>
+          <div class="surface-card">
+            <h2>账户内网关 / 连接路由</h2>
+            <p class="card-desc">Gateway 列表来自 Cloudflare；下方显示各连接是否支持经通道出站。</p>
+            <div id="cfGwList" class="kv-list"></div>
+            <div id="cfGwRoutes" class="kv-list" style="margin-top: 0.75rem"></div>
+          </div>
+        </div>
+      </section>
+
       <section id="panel-strategy" class="panel" role="tabpanel">
         <div class="strategy-layout">
           <div id="statStrip" class="stat-strip" aria-label="路由概览"></div>
@@ -59,7 +115,7 @@
           <div class="strategy-grid">
             <div class="surface-card">
               <h2>轮换策略</h2>
-              <p class="card-desc">推荐默认 cizhenyu/auto（自动区分文本/看图）。决定候选排序、冷却，以及是否注入物理模型。</p>
+              <p class="card-desc">默认注入全部物理模型到 Agent；也可只勾选部分。付费模型可直选 provider/model，不必走 auto。</p>
 
               <div class="form-section">
                 <p class="form-section-title">路由</p>
@@ -96,13 +152,19 @@
                     </span>
                   </label>
                   <label class="option-card">
-                    <input type="checkbox" id="injectPhysicalModels" />
+                    <input type="checkbox" id="injectPhysicalModels" checked />
                     <span class="opt-text">
-                      <span class="opt-title">注入物理模型 id</span>
-                      <span class="opt-desc">高级：接线时除 auto-* 外也注入各连接真实模型名</span>
+                      <span class="opt-title">向 Agent 注入物理模型</span>
+                      <span class="opt-desc">开启后 DSH/OpenCode 可选各连接真实模型（provider/model）；关掉则只剩 auto</span>
                     </span>
                   </label>
                 </div>
+              </div>
+
+              <div class="form-section">
+                <p class="form-section-title">注入到 Agent 的模型</p>
+                <p class="card-desc" style="margin-top:0">未勾选任何物理模型 = 注入全部。逻辑 auto 始终注入。</p>
+                <div id="modelCatalogList" class="option-stack" style="max-height: 280px; overflow: auto"></div>
               </div>
 
               <div class="form-section">

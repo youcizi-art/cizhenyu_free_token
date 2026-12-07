@@ -390,9 +390,56 @@ function renderConnections() {
   });
 }
 
+function collectInjectedModelIds() {
+  const box = $("modelCatalogList");
+  if (!box) return [];
+  const physical = [...box.querySelectorAll('input[data-model-id]:not([data-logical="1"])')];
+  if (!physical.length) return [];
+  const checked = physical.filter((el) => el.checked).map((el) => el.getAttribute("data-model-id"));
+  // 全选或全不选 → 空数组表示「注入全部」
+  if (checked.length === 0 || checked.length === physical.length) return [];
+  return checked;
+}
+
+function fillModelCatalog() {
+  const box = $("modelCatalogList");
+  if (!box) return;
+  const rows = Array.isArray(config?.modelCatalog) ? config.modelCatalog : [];
+  const allow = Array.isArray(config?.strategy?.injectedModelIds)
+    ? config.strategy.injectedModelIds.map(String)
+    : [];
+  const allowSet = new Set(allow);
+  const injectOn = config?.strategy?.injectPhysicalModels !== false;
+  if (!rows.length) {
+    box.innerHTML = `<p class="muted small">暂无可用模型。请先在「我的连接」或「CF AI Gateway」接入上游。</p>`;
+    return;
+  }
+  box.innerHTML = rows
+    .map((r) => {
+      const logical = Boolean(r.logical);
+      const checked = logical
+        ? true
+        : injectOn && (allowSet.size === 0 || allowSet.has(r.id) || allowSet.has(r.upstreamModelId));
+      const title = logical
+        ? r.label || r.id
+        : `${r.label || r.providerId} · ${r.upstreamModelId}`;
+      const desc = logical ? r.id : r.id;
+      return `<label class="option-card">
+        <input type="checkbox" data-model-id="${escapeHtml(r.id)}" data-logical="${logical ? "1" : "0"}" ${
+          logical ? "checked disabled" : checked ? "checked" : ""
+        } ${injectOn || logical ? "" : "disabled"} />
+        <span class="opt-text">
+          <span class="opt-title">${escapeHtml(title)}</span>
+          <span class="opt-desc">${escapeHtml(desc)}</span>
+        </span>
+      </label>`;
+    })
+    .join("");
+}
+
 function fillStrategy() {
   $("strategyMode").value = config.strategy?.mode || "priority";
-  $("preferFree").checked = config.strategy?.preferFree !== false;
+  $("preferFree").checked = config.strategy?.preferFree === true;
   if ($("preferReliable")) {
     $("preferReliable").checked = config.strategy?.preferReliable !== false;
   }
@@ -401,10 +448,11 @@ function fillStrategy() {
     $("modelCooldownSeconds").value = config.strategy?.modelCooldownSeconds || 300;
   }
   if ($("injectPhysicalModels")) {
-    $("injectPhysicalModels").checked = Boolean(config.strategy?.injectPhysicalModels);
+    $("injectPhysicalModels").checked = config.strategy?.injectPhysicalModels !== false;
   }
   $("port").value = config.port;
   $("localApiKey").value = config.localApiKey || "";
+  fillModelCatalog();
   const models = [...(config.injectedModels || [])];
   if (!models.length) {
     for (const c of config.connections || []) {
@@ -433,6 +481,67 @@ function fillStrategy() {
       if (m === preferred) o.selected = true;
       sel.appendChild(o);
     }
+  }
+}
+
+async function refreshCfGatewayPanel() {
+  const status = $("cfGwStatus");
+  const list = $("cfGwList");
+  const routes = $("cfGwRoutes");
+  if (!status || !list) return;
+  status.textContent = "加载中…";
+  try {
+    const data = await fetch("/api/cf-ai-gateway").then((r) => r.json());
+    const gwCfg = data.cfAiGateway || config?.cfAiGateway || {};
+    const gw = gwCfg.gatewayId || "cizhenyu";
+    if ($("cfGatewayId") && !$("cfGatewayId").dataset.touched) {
+      $("cfGatewayId").value = gw;
+    }
+    if ($("cfGwEnabled")) $("cfGwEnabled").checked = Boolean(gwCfg.enabled);
+    if ($("cfGwForceAll")) $("cfGwForceAll").checked = Boolean(gwCfg.forceAllLanes);
+    if ($("cfGwUseByok")) $("cfGwUseByok").checked = Boolean(gwCfg.useByok);
+
+    if (!data.ok && data.needAuth) {
+      status.textContent = "Cloudflare 未授权：请先在磁帧鱼完成授权，再点刷新。";
+      list.innerHTML = kvItem("状态", "需要授权");
+      if (routes) routes.innerHTML = "";
+      return;
+    }
+    if (!data.ok && data.error) {
+      status.textContent = data.error;
+    } else {
+      status.textContent = gwCfg.enabled
+        ? `出站通道已开启 · Gateway「${gw}」· Account ${data.accountId || gwCfg.accountId || "—"}`
+        : `出站通道关闭（直连商家）· 可启用 Gateway「${gw}」`;
+    }
+    const gateways = Array.isArray(data.gateways) ? data.gateways : [];
+    list.innerHTML = gateways.length
+      ? gateways
+          .map((g) =>
+            kvItem(
+              g.id,
+              `auth=${g.authentication ? "on" : "off"}${g.id === gw ? " · 选用" : ""}`,
+            ),
+          )
+          .join("")
+      : kvItem("网关列表", data.ok ? "暂无，可点「创建/确认网关」" : data.error || "不可用");
+    if (routes) {
+      const conns = Array.isArray(data.connections) ? data.connections : [];
+      routes.innerHTML = conns.length
+        ? conns
+            .map((c) =>
+              kvItem(
+                c.label || c.providerId,
+                c.supported ? "经 Gateway（若已启用）" : "仅直连（CF 未收录该商家）",
+              ),
+            )
+            .join("")
+        : kvItem("连接", "请先在「我的连接」添加商家");
+    }
+  } catch (e) {
+    status.textContent = String(e?.message || e);
+    list.innerHTML = "";
+    if (routes) routes.innerHTML = "";
   }
 }
 
@@ -663,6 +772,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
     tab.setAttribute("aria-selected", "true");
     $(`panel-${tab.dataset.tab}`).classList.add("active");
     if (tab.dataset.tab === "strategy") void refreshRoute();
+    if (tab.dataset.tab === "cf-gateway") void refreshCfGatewayPanel();
   });
 });
 
@@ -795,6 +905,10 @@ $("connectForm").addEventListener("submit", async (e) => {
   document.querySelector('.tab[data-tab="connections"]').click();
 });
 
+$("injectPhysicalModels")?.addEventListener("change", () => {
+  fillModelCatalog();
+});
+
 $("btnSaveStrategy").addEventListener("click", async () => {
   const res = await fetch("/api/config", {
     method: "PUT",
@@ -804,7 +918,9 @@ $("btnSaveStrategy").addEventListener("click", async () => {
       strategy: {
         modelCooldownSeconds: Number($("modelCooldownSeconds")?.value) || 300,
         injectPhysicalModels: Boolean($("injectPhysicalModels")?.checked),
-        maxAttemptsPerRequest: 5,
+        injectedModelIds: collectInjectedModelIds(),
+        catalogV2: 1,
+        maxAttemptsPerRequest: 10,
         remapOnModelError: true,
         mode: $("strategyMode").value,
         preferFree: $("preferFree").checked,
@@ -815,7 +931,75 @@ $("btnSaveStrategy").addEventListener("click", async () => {
     }),
   });
   applyConfigPayload(await res.json());
-  toast("策略已保存并尝试重新接线");
+  toast("策略已保存并尝试重新接线（请重开 Agent 刷新模型列表）");
+});
+
+$("cfGatewayId")?.addEventListener("input", () => {
+  $("cfGatewayId").dataset.touched = "1";
+});
+
+$("btnCfGwRefresh")?.addEventListener("click", () => {
+  void refreshCfGatewayPanel();
+});
+
+$("btnCfGwEnsure")?.addEventListener("click", async () => {
+  const gatewayId = ($("cfGatewayId")?.value || "cizhenyu").trim();
+  const res = await fetch("/api/cf-ai-gateway/ensure", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gatewayId, openAuth: true }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    toast(data.needAuth ? "请先完成 Cloudflare 授权" : data.error || "创建失败");
+    return;
+  }
+  toast(data.created ? `已创建网关 ${gatewayId}` : `网关 ${gatewayId} 已存在`);
+  await refreshCfGatewayPanel();
+});
+
+$("btnCfGwApply")?.addEventListener("click", async () => {
+  const gatewayId = ($("cfGatewayId")?.value || "cizhenyu").trim();
+  const res = await fetch("/api/cf-ai-gateway/enable", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      gatewayId,
+      enabled: Boolean($("cfGwEnabled")?.checked),
+      forceAllLanes: Boolean($("cfGwForceAll")?.checked),
+      useByok: Boolean($("cfGwUseByok")?.checked),
+      lanes: ["work"],
+      openAuth: true,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    toast(data.needAuth ? "请先完成 Cloudflare 授权" : data.error || "保存失败");
+    return;
+  }
+  applyConfigPayload(data);
+  toast(data.message || "通道设置已保存");
+  await refreshCfGatewayPanel();
+});
+
+$("btnCfGwSyncByok")?.addEventListener("click", async () => {
+  const gatewayId = ($("cfGatewayId")?.value || "cizhenyu").trim();
+  const res = await fetch("/api/cf-ai-gateway/sync-byok", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gatewayId, useByok: true, openAuth: true }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    toast(data.needAuth ? "请先完成 Cloudflare 授权" : data.error || "同步失败");
+    return;
+  }
+  if (data.cfAiGateway && config) {
+    config.cfAiGateway = data.cfAiGateway;
+    if ($("cfGwUseByok")) $("cfGwUseByok").checked = true;
+  }
+  toast(data.message || "BYOK 已同步");
+  await refreshCfGatewayPanel();
 });
 
 $("btnResetRouteStats")?.addEventListener("click", async () => {
