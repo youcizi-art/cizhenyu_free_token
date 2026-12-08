@@ -158,6 +158,27 @@
                       <span class="opt-desc">开启后 DSH/OpenCode 可选各连接真实模型（provider/model）；关掉则只剩 auto</span>
                     </span>
                   </label>
+                  <label class="option-card">
+                    <input type="checkbox" id="quotaHardGate" checked />
+                    <span class="opt-text">
+                      <span class="opt-title">配额硬门（economy）</span>
+                      <span class="opt-desc">超 RPM/RPD 的候选直接跳过；work 档默认仅降权不硬挡</span>
+                    </span>
+                  </label>
+                  <label class="option-card">
+                    <input type="checkbox" id="stickyHandoff" checked />
+                    <span class="opt-text">
+                      <span class="opt-title">会话粘性 + 换模交接</span>
+                      <span class="opt-desc">同会话优先钉在上一成功上游；被迫切换时注入短 handoff</span>
+                    </span>
+                  </label>
+                  <label class="option-card">
+                    <input type="checkbox" id="promptCompress" />
+                    <span class="opt-text">
+                      <span class="opt-title">Prompt 压缩（可选）</span>
+                      <span class="opt-desc">截断过长 tool 输出、去掉重复 user 消息；默认关</span>
+                    </span>
+                  </label>
                 </div>
               </div>
 
@@ -183,6 +204,7 @@
 
               <div class="card-actions">
                 <button type="button" id="btnSaveStrategy" class="btn primary">保存策略并重新接线</button>
+                <button type="button" id="btnProbeKeys" class="btn">探测 Key 健康</button>
               </div>
             </div>
 

@@ -102,6 +102,7 @@ function renderStatStrip(stats) {
   const lastHint = last
     ? `${last.model || ""}${last.at ? ` · ${fmtAgo(last.at)}` : ""}`
     : "发一次聊天后出现";
+  const w = stats?.window24h;
   root.innerHTML = `
     <div class="stat-tile accent">
       <p class="label">最近成功</p>
@@ -114,12 +115,10 @@ function renderStatStrip(stats) {
       <p class="hint">${escapeHtml(stats?.auto || "cizhenyu/auto")} · 自动分流</p>
     </div>
     <div class="stat-tile">
-      <p class="label">视觉候选</p>
-      <p class="value">${stats?.visionCandidates ?? 0}</p>
-      <p class="hint">${
-        (stats?.visionCandidates ?? 0) > 0
-          ? escapeHtml(stats?.autoVision || "cizhenyu/auto-vision")
-          : "无 VL 时不注入"
+      <p class="label">24h 成功率</p>
+      <p class="value">${w?.rate != null ? `${w.rate}%` : "—"}</p>
+      <p class="hint">p50 ${w?.p50 != null ? `${w.p50}ms` : "—"} · p95 ${
+        w?.p95 != null ? `${w.p95}ms` : "—"
       }</p>
     </div>
     <div class="stat-tile">
@@ -150,7 +149,9 @@ function renderRoute(stats) {
     .slice(0, 8)
     .map(
       (c) =>
-        `<span class="pill warn">${escapeHtml(`${c.label}/${c.model}`)} · ${c.remainSec}s</span>`,
+        `<span class="pill warn">${escapeHtml(`${c.label}/${c.model}`)} · ${c.remainSec}s${
+          c.kind && c.kind !== "heuristic" ? ` · ${c.kind}` : ""
+        }</span>`,
     )
     .join("");
 
@@ -159,14 +160,42 @@ function renderRoute(stats) {
     ? `<div class="rate-bars">${rates
         .map((r) => {
           const pct = Math.max(0, Math.min(100, Number(r.rate) || 0));
+          const lat =
+            r.p50 || r.lastLatencyMs
+              ? ` · ${r.p50 || r.lastLatencyMs}ms`
+              : "";
           return `<div class="rate-row">
             <span class="name">${escapeHtml(`${r.label}/${r.model}`)}</span>
-            <span class="pct">${pct}%</span>
+            <span class="pct">${pct}%${escapeHtml(lat)}</span>
             <div class="rate-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
           </div>`;
         })
         .join("")}</div>`
     : '<p class="muted small">暂无成功率样本</p>';
+
+  const profiles = (stats.profiles || [])
+    .map((p) => `<span class="pill muted">auto:${escapeHtml(p.id)}</span>`)
+    .join("");
+  const quotaRows = (stats.quota?.rows || []).slice(0, 6);
+  const quotaHtml = quotaRows.length
+    ? `<div class="rate-bars">${quotaRows
+        .map((r) => {
+          const pct = Math.max(0, Math.min(100, Number(r.headroom) || 0));
+          return `<div class="rate-row">
+            <span class="name">${escapeHtml(`${r.label}/${r.model}`)}</span>
+            <span class="pct">余 ${pct}% · rpd ${r.rpd}${r.limits?.rpd ? `/${r.limits.rpd}` : ""}</span>
+            <div class="rate-bar" aria-hidden="true"><span style="width:${pct}%"></span></div>
+          </div>`;
+        })
+        .join("")}</div>`
+    : '<p class="muted small">尚无配额采样（成功请求后出现）</p>';
+  const health = (stats.keyHealth || [])
+    .map((h) => {
+      const st = h.status || "unknown";
+      const cls = st === "healthy" ? "ok" : st === "invalid" ? "warn" : "muted";
+      return `<span class="pill ${cls}">${escapeHtml(h.label || h.connectionId)} · ${escapeHtml(st)}</span>`;
+    })
+    .join("");
 
   panel.innerHTML = `
     <div class="route-block">
@@ -176,6 +205,11 @@ function renderRoute(stats) {
           config?.effectiveDefaultModel || stats.effectiveDefaultModel || "—",
         )}</span>
       </div>
+    </div>
+    <div class="route-block">
+      <h3>命名剖面</h3>
+      <div class="chip-row">${profiles || '<span class="pill muted">coding / fast / smart / vision…</span>'}</div>
+      <p class="muted small" style="margin-top:0.35rem">请求 model 可用 <code>cizhenyu/auto:coding</code> 等</p>
     </div>
     <div class="route-block">
       <h3>文本池示例</h3>
@@ -193,9 +227,18 @@ function renderRoute(stats) {
         : ""
     }
     <div class="route-block">
+      <h3>配额余量</h3>
+      ${quotaHtml}
+    </div>
+    <div class="route-block">
       <h3>成功率</h3>
       ${rateHtml}
     </div>
+    ${
+      health
+        ? `<div class="route-block"><h3>Key 健康</h3><div class="chip-row">${health}</div></div>`
+        : ""
+    }
   `;
 }
 
@@ -450,6 +493,15 @@ function fillStrategy() {
   if ($("injectPhysicalModels")) {
     $("injectPhysicalModels").checked = config.strategy?.injectPhysicalModels !== false;
   }
+  if ($("quotaHardGate")) {
+    $("quotaHardGate").checked = config.strategy?.quotaHardGate !== false;
+  }
+  if ($("stickyHandoff")) {
+    $("stickyHandoff").checked = config.strategy?.stickyHandoff !== false;
+  }
+  if ($("promptCompress")) {
+    $("promptCompress").checked = config.strategy?.promptCompress === true;
+  }
   $("port").value = config.port;
   $("localApiKey").value = config.localApiKey || "";
   fillModelCatalog();
@@ -459,6 +511,10 @@ function fillStrategy() {
       if (!c.enabled || !c.hasApiKey) continue;
       for (const m of c.models || []) if (m && !models.includes(m)) models.push(m);
     }
+  }
+  for (const pid of ["coding", "fast", "smart", "vision", "long-context"]) {
+    const id = `cizhenyu/auto:${pid}`;
+    if (!models.includes(id)) models.push(id);
   }
   const preferred = config.defaultModel || config.effectiveDefaultModel || "cizhenyu/auto";
   const sel = $("defaultModel");
@@ -475,9 +531,11 @@ function fillStrategy() {
       o.textContent =
         m === "cizhenyu/auto"
           ? `${m}（自动区分文本/看图）`
-          : m.startsWith("cizhenyu/auto")
-            ? `${m}（自动轮换）`
-            : m;
+          : m.startsWith("cizhenyu/auto:")
+            ? `${m}（命名剖面）`
+            : m.startsWith("cizhenyu/auto")
+              ? `${m}（自动轮换）`
+              : m;
       if (m === preferred) o.selected = true;
       sel.appendChild(o);
     }
@@ -926,12 +984,30 @@ $("btnSaveStrategy").addEventListener("click", async () => {
         preferFree: $("preferFree").checked,
         preferReliable: Boolean($("preferReliable")?.checked),
         cooldownSeconds: Number($("cooldownSeconds").value) || 120,
+        quotaHardGate: Boolean($("quotaHardGate")?.checked),
+        quotaSoftOnWork: true,
+        stickyHandoff: Boolean($("stickyHandoff")?.checked),
+        promptCompress: Boolean($("promptCompress")?.checked),
       },
       connections: (config.connections || []).map((c) => ({ ...c, apiKey: "" })),
     }),
   });
   applyConfigPayload(await res.json());
   toast("策略已保存并尝试重新接线（请重开 Agent 刷新模型列表）");
+});
+
+$("btnProbeKeys")?.addEventListener("click", async () => {
+  toast("正在探测 Key…");
+  const res = await fetch("/api/key-health/probe", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    toast(data.error || "探测失败");
+    return;
+  }
+  const n = (data.results || []).length;
+  const bad = (data.results || []).filter((r) => r.status === "invalid" || r.status === "error").length;
+  toast(`已探测 ${n} 个连接${bad ? `，${bad} 个异常` : ""}`);
+  await refreshRoute();
 });
 
 $("cfGatewayId")?.addEventListener("input", () => {

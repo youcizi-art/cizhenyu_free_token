@@ -40,6 +40,15 @@ import {
   resetRouteStats,
   flushRouteStats,
 } from "./lib/route_stats.mjs";
+import { flushQuotaLedger, publicQuotaSnapshot } from "./lib/quota_ledger.mjs";
+import { flushSticky } from "./lib/sticky.mjs";
+import {
+  publicKeyHealth,
+  probeAllConnections,
+  probeConnection,
+} from "./lib/key_health.mjs";
+import { listProfiles } from "./lib/profiles.mjs";
+import { proxyEmbeddings } from "./lib/embeddings.mjs";
 import { loadObservability } from "./lib/observability.mjs";
 import {
   applyOnGatewayUp,
@@ -303,10 +312,50 @@ async function handle(req, res) {
     return;
   }
 
+  if (path === "/api/profiles" && req.method === "GET") {
+    sendJson(res, 200, { profiles: listProfiles(cfg) });
+    return;
+  }
+
+  if (path === "/api/quota" && req.method === "GET") {
+    sendJson(res, 200, publicQuotaSnapshot(cfg));
+    return;
+  }
+
+  if (path === "/api/key-health" && req.method === "GET") {
+    sendJson(res, 200, { connections: publicKeyHealth(cfg) });
+    return;
+  }
+
+  if (path === "/api/key-health/probe" && req.method === "POST") {
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      body = {};
+    }
+    if (body.connectionId) {
+      const conn = (cfg.connections || []).find((c) => c.id === body.connectionId);
+      if (!conn) {
+        sendJson(res, 404, { error: "connection not found" });
+        return;
+      }
+      const row = await probeConnection(conn);
+      sendJson(res, 200, { result: row, connections: publicKeyHealth(loadConfig()) });
+      return;
+    }
+    const results = await probeAllConnections(cfg);
+    sendJson(res, 200, { results, connections: publicKeyHealth(loadConfig()) });
+    return;
+  }
+
   if (path === "/api/route-status" && req.method === "GET") {
     sendJson(res, 200, {
       ...poolStats(cfg),
       ...publicRouteStats(cfg),
+      quota: publicQuotaSnapshot(cfg, { limit: 12 }),
+      profiles: listProfiles(cfg),
+      keyHealth: publicKeyHealth(cfg),
       defaultModel: cfg.defaultModel || "",
       effectiveDefaultModel: effectiveDefaultModel(cfg),
       injectedModels: listModelIds(cfg),
@@ -833,6 +882,23 @@ async function handle(req, res) {
     return;
   }
 
+  if (path === "/v1/embeddings" && req.method === "POST") {
+    if (!checkAnyAuth(req, cfg)) {
+      sendJson(res, 401, { error: { message: "Invalid API key", type: "auth" } });
+      return;
+    }
+    let body;
+    try {
+      body = await readJson(req);
+    } catch {
+      sendJson(res, 400, { error: { message: "invalid json" } });
+      return;
+    }
+    const result = await proxyEmbeddings(loadConfig(), body);
+    sendJson(res, result.status, result.body, result.headers || {});
+    return;
+  }
+
   if (
     (path === "/v1/images/generations" || path === "/images/generations") &&
     req.method === "POST"
@@ -890,6 +956,16 @@ createServer((req, res) => {
 function shutdown() {
   try {
     flushRouteStats();
+  } catch {
+    /* ignore */
+  }
+  try {
+    flushQuotaLedger();
+  } catch {
+    /* ignore */
+  }
+  try {
+    flushSticky();
   } catch {
     /* ignore */
   }

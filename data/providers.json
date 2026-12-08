@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updatedAt": "2026-11-25",
+  "updatedAt": "2026-03-08",
   "note": "静态策展目录（2026-11-25 对照官方文档/公开 models API 修订）。免费策略与模型 id 仍可能变动，以商家官网为准。",
   "providers": [
     {
@@ -35,7 +35,15 @@
           "text",
           "image"
         ]
-      }
+      },
+      "limits": {
+        "rpm": 20,
+        "rpd": 50
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "groq",
@@ -52,7 +60,16 @@
       ],
       "modelCapabilities": {},
       "quotaHint": "免费层约 30 RPM / 1K RPD，TPM 较紧，适合短请求",
-      "notes": "极速推理。Llama 3.1/3.3 等已按官方 deprecations 下线；请用 gpt-oss / qwen3.8。以 console.groq.com/docs/models 为准。"
+      "notes": "极速推理。Llama 3.1/3.3 等已按官方 deprecations 下线；请用 gpt-oss / qwen3.8。以 console.groq.com/docs/models 为准。",
+      "limits": {
+        "rpm": 30,
+        "rpd": 1000,
+        "tpm": 6000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "google-ai-studio",
@@ -64,7 +81,8 @@
       "docsUrl": "https://ai.google.dev/gemini-api/docs/openai",
       "capabilities": [
         "text",
-        "image"
+        "image",
+        "tools"
       ],
       "models": [
         "gemini-3.5-flash-lite",
@@ -75,7 +93,11 @@
         "gemini-flash-lite-latest"
       ],
       "quotaHint": "免费层按模型有 RPM/日限额；免费内容可能用于改进产品",
-      "notes": "AI Studio OpenAI 兼容端点。2.x/Gemma3 对新账号多不可用；3.8 高峰常 503。live /openai/models 核对于 2026-11。"
+      "notes": "AI Studio OpenAI 兼容端点。2.x/Gemma3 对新账号多不可用；3.8 高峰常 503。live /openai/models 核对于 2026-11。",
+      "limits": {
+        "rpm": 15,
+        "rpd": 1500
+      }
     },
     {
       "id": "cerebras",
@@ -90,7 +112,15 @@
         "qwen-3.8-27b"
       ],
       "quotaHint": "免费/试用额度与模型目录变动较快，以控制台为准",
-      "notes": "Shared Inference 当前目录仅此二 id（旧 llama/qwen-3-32b/zai-glm 已不在 overview）。"
+      "notes": "Shared Inference 当前目录仅此二 id（旧 llama/qwen-3-32b/zai-glm 已不在 overview）。",
+      "limits": {
+        "rpm": 30,
+        "rpd": 14400
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "mistral",
@@ -117,7 +147,15 @@
         ]
       },
       "quotaHint": "实验/试用额度以控制台为准",
-      "notes": "优先 *-latest 别名。open-mistral-nemo / 旧 small-3.x 已在官方 retired 表。看图用 pixtral-large-latest。"
+      "notes": "优先 *-latest 别名。open-mistral-nemo / 旧 small-3.x 已在官方 retired 表。看图用 pixtral-large-latest。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 1000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "cohere",
@@ -135,7 +173,15 @@
         "command-r7b-12-2024"
       ],
       "quotaHint": "Trial Key 约 1000 次/月；注意非商用条款",
-      "notes": "走 OpenAI 兼容端点。command-r / command-r-plus 无日期后缀已 Deprecated（2025-09）。"
+      "notes": "走 OpenAI 兼容端点。command-r / command-r-plus 无日期后缀已 Deprecated（2025-09）。",
+      "limits": {
+        "rpm": 20,
+        "rpd": 40
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "nvidia-nim",
@@ -155,7 +201,15 @@
         "google/gemma-3-27b-it"
       ],
       "quotaHint": "开发者免费额度，按模型限流，适合原型",
-      "notes": "NVIDIA 账号领取 API Key。模型 id 以 build.nvidia.com 卡片为准（区分 URL slug 与 API id）。"
+      "notes": "NVIDIA 账号领取 API Key。模型 id 以 build.nvidia.com 卡片为准（区分 URL slug 与 API id）。",
+      "limits": {
+        "rpm": 40,
+        "rpd": 1000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "together",
@@ -174,7 +228,15 @@
         "deepseek-ai/DeepSeek-R1-Distill-Llama-70B"
       ],
       "quotaHint": "新用户常有试用 credit",
-      "notes": "Llama-3.3-70B-Instruct-Turbo 已在官方 scheduled deprecations。DeepSeek-V3/R1 无后缀可能被重定向到新版。"
+      "notes": "Llama-3.3-70B-Instruct-Turbo 已在官方 scheduled deprecations。DeepSeek-V3/R1 无后缀可能被重定向到新版。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 1000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "fireworks",
@@ -191,7 +253,15 @@
         "accounts/fireworks/models/qwen2p5-72b-instruct"
       ],
       "quotaHint": "试用 credit 以账户为准",
-      "notes": "必须用 accounts/fireworks/models/… 全路径。mixtral-8x22b / 旧 llama-v3p3 等请以控制台为准。"
+      "notes": "必须用 accounts/fireworks/models/… 全路径。mixtral-8x22b / 旧 llama-v3p3 等请以控制台为准。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 1000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "deepinfra",
@@ -210,7 +280,15 @@
         "Qwen/Qwen2.5-72B-Instruct"
       ],
       "quotaHint": "新用户试用额度；耗尽后按量付费",
-      "notes": "目录取自 DeepInfra text-generation 浏览器常用项；试用额度耗尽后按量。"
+      "notes": "目录取自 DeepInfra text-generation 浏览器常用项；试用额度耗尽后按量。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 1000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "sambanova",
@@ -229,7 +307,15 @@
         "Qwen3-32B"
       ],
       "quotaHint": "常有试用 credit，可能需绑卡",
-      "notes": "以 docs.sambanova.ai SambaCloud models 为准；部分为 Preview，可能短通知下线。"
+      "notes": "以 docs.sambanova.ai SambaCloud models 为准；部分为 Preview，可能短通知下线。",
+      "limits": {
+        "rpm": 30,
+        "rpd": 500
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "hyperbolic",
@@ -246,7 +332,15 @@
         "deepseek-ai/DeepSeek-V3"
       ],
       "quotaHint": "新用户常有 credit",
-      "notes": "注册领额度后创建 Key。模型以 app.hyperbolic.xyz 为准。"
+      "notes": "注册领额度后创建 Key。模型以 app.hyperbolic.xyz 为准。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 1000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "llm7",
@@ -264,7 +358,15 @@
         "qwen2.5-coder-7b"
       ],
       "quotaHint": "免费 token 有 RPM/时限；匿名也能试 turbo",
-      "notes": "到 token.llm7.io 领免费 token。目录轮换快。"
+      "notes": "到 token.llm7.io 领免费 token。目录轮换快。",
+      "limits": {
+        "rpm": 20,
+        "rpd": 500
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "ovhcloud",
@@ -289,7 +391,13 @@
         ]
       },
       "quotaHint": "匿名约 2 RPM/模型/IP；更高额度需账号",
-      "notes": "EU 托管。匿名可先用占位 Key（如 ovh-anon）试通。"
+      "notes": "EU 托管。匿名可先用占位 Key（如 ovh-anon）试通。",
+      "limits": {
+        "rpm": 2
+      },
+      "capabilities": [
+        "text"
+      ]
     },
     {
       "id": "kilo-code",
@@ -307,7 +415,15 @@
         "recursive/flint-v1.0:free"
       ],
       "quotaHint": "约 200 req/hr/IP；免费池变动快",
-      "notes": "免费池可无 Key 或占位 Key。优先 kilo-auto/free；勿再依赖已下线的 openrouter/free。"
+      "notes": "免费池可无 Key 或占位 Key。优先 kilo-auto/free；勿再依赖已下线的 openrouter/free。",
+      "limits": {
+        "rpm": 20,
+        "rpd": 200
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "cloudflare-workers-ai",
@@ -326,7 +442,14 @@
         "@cf/deepseek-ai/deepseek-r1-distill-qwen-32b"
       ],
       "quotaHint": "约 10,000 Neurons/天（账户共享）",
-      "notes": "磁帧鱼已登录 Cloudflare 时可一键设置；手动时需替换 Base URL 的 {account_id}，Token 需 Workers AI 权限。"
+      "notes": "磁帧鱼已登录 Cloudflare 时可一键设置；手动时需替换 Base URL 的 {account_id}，Token 需 Workers AI 权限。",
+      "limits": {
+        "rpd": 400
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "siliconflow",
@@ -346,7 +469,15 @@
         "THUDM/glm-4-9b-chat"
       ],
       "quotaHint": "部分模型永久免费；多数按量。国内需实名",
-      "notes": "国内可达性好。免费/标价以控制台为准；优先 Qwen3 / DeepSeek-V3.1。"
+      "notes": "国内可达性好。免费/标价以控制台为准；优先 Qwen3 / DeepSeek-V3.1。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 2000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "modelscope",
@@ -366,7 +497,11 @@
         "LLM-Research/Meta-Llama-3.1-8B-Instruct"
       ],
       "quotaHint": "注册用户免费推理；约 2000 RPD 总限额（动态）",
-      "notes": "需阿里云账号绑定与实名。模型以魔搭推理控制台当前列表为准。"
+      "notes": "需阿里云账号绑定与实名。模型以魔搭推理控制台当前列表为准。",
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "zhipu",
@@ -395,7 +530,15 @@
         ]
       },
       "quotaHint": "Flash 系列常有永久免费额度，并发有限",
-      "notes": "国内 open.bigmodel.cn；国际站 api.z.ai。旧 glm-4-flash / glm-4v-flash / glm-z1-flash 已不在当前 Flash 主推列表。看图用 glm-4.6v-flash。"
+      "notes": "国内 open.bigmodel.cn；国际站 api.z.ai。旧 glm-4-flash / glm-4v-flash / glm-z1-flash 已不在当前 Flash 主推列表。看图用 glm-4.6v-flash。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 5000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "deepseek",
@@ -412,7 +555,15 @@
         "deepseek-reasoner"
       ],
       "quotaHint": "按量付费，价格低；偶有活动额度",
-      "notes": "主力 id 为 deepseek-flash / deepseek-v4-pro；chat/reasoner 为兼容保留。按量付费。"
+      "notes": "主力 id 为 deepseek-flash / deepseek-v4-pro；chat/reasoner 为兼容保留。按量付费。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 10000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "moonshot",
@@ -428,12 +579,32 @@
         "kimi-k3"
       ],
       "modelCapabilities": {
-        "kimi-k3.1-pro": ["text", "image", "video"],
-        "kimi-k3.1-pro-highspeed": ["text", "image", "video"],
-        "kimi-k3": ["text", "image", "video"]
+        "kimi-k3.1-pro": [
+          "text",
+          "image",
+          "video"
+        ],
+        "kimi-k3.1-pro-highspeed": [
+          "text",
+          "image",
+          "video"
+        ],
+        "kimi-k3": [
+          "text",
+          "image",
+          "video"
+        ]
       },
       "quotaHint": "新用户常有免费额度",
-      "notes": "开放平台已迁至 platform.kimi.com（控制台 API Key 为新版）；国内 baseUrl 仍为 api.moonshot.cn/v1。优先 kimi-k3.1-pro / highspeed；K3 支持图/视频。K2 系列对新用户逐步关闭，moonshot-v1-* 等已下线。"
+      "notes": "开放平台已迁至 platform.kimi.com（控制台 API Key 为新版）；国内 baseUrl 仍为 api.moonshot.cn/v1。优先 kimi-k3.1-pro / highspeed；K3 支持图/视频。K2 系列对新用户逐步关闭，moonshot-v1-* 等已下线。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 5000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "dashscope",
@@ -460,7 +631,15 @@
           "text",
           "image"
         ]
-      }
+      },
+      "limits": {
+        "rpm": 60,
+        "rpd": 2000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "volcengine",
@@ -478,7 +657,11 @@
         "deepseek-v3-250324"
       ],
       "quotaHint": "新用户试用额度；模型 id 常为接入点名",
-      "notes": "控制台创建接入点后，常需把模型 id 换成你的 endpoint id。"
+      "notes": "控制台创建接入点后，常需把模型 id 换成你的 endpoint id。",
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "minimax",
@@ -493,7 +676,11 @@
         "MiniMax-M3"
       ],
       "quotaHint": "新用户试用额度以控制台为准",
-      "notes": "旧 MiniMax-Text-01 / abab6.5* 已不在当前文档主推。OpenAI 兼容 list-models 以平台为准。"
+      "notes": "旧 MiniMax-Text-01 / abab6.5* 已不在当前文档主推。OpenAI 兼容 list-models 以平台为准。",
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "aion-labs",
@@ -510,7 +697,11 @@
         "aion-labs/aion-rp-llama-3.1-8b"
       ],
       "quotaHint": "约 15 RPM / 20K TPD，免绑卡",
-      "notes": "偏角色扮演/故事；通用 Agent 可作补充额度。"
+      "notes": "偏角色扮演/故事；通用 Agent 可作补充额度。",
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "axforge",
@@ -527,20 +718,30 @@
         "mimo-v2.6-flash"
       ],
       "quotaHint": "约 3M tokens / 30 天（账户共享）",
-      "notes": "EU 托管开源模型。免绑卡永久免费层；id 以 console.axforge.ai 为准。"
+      "notes": "EU 托管开源模型。免绑卡永久免费层；id 以 console.axforge.ai 为准。",
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     },
     {
       "id": "custom",
       "name": "自定义 OpenAI 兼容",
       "tier": "custom",
-      "tiers": ["custom"],
+      "tiers": [
+        "custom"
+      ],
       "protocol": "openai",
       "baseUrl": "",
       "signupUrl": "",
       "docsUrl": "",
       "models": [],
       "quotaHint": "自备地址与 Key",
-      "notes": "任意 OpenAI 兼容网关。需手填 Base URL 与模型 id。也可用右上角「添加」新建带分类的自定义商家。"
+      "notes": "任意 OpenAI 兼容网关。需手填 Base URL 与模型 id。也可用右上角「添加」新建带分类的自定义商家。",
+      "capabilities": [
+        "text",
+        "tools"
+      ]
     }
   ]
 }

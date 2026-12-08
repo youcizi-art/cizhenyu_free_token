@@ -23,7 +23,7 @@
 5. **CF AI Gateway** 页（出站通道，不是商家）：只填 Gateway 名并开启。模型/Key 仍只在「我的连接」配一份；work 档经 Gateway 转发，economy 默认直连。可选「同步 Key 到 BYOK」。
 6. **重新打开** DSH / OpenCode（接线后请重开窗口刷新模型列表）。
    - 日常可用 **cizhenyu/auto**，或直选 `deepseek/deepseek-chat`、`groq/...` 等物理 id。
-   - Project Memory（`:20190`）在 work 档会按项目注入短上下文包。
+   - Project Memory（`:20191`）在 work 档会按项目注入短上下文包。
    - 也可钉死 **auto-text** / **auto-vision**；视觉池按**单模型**能力过滤。
    - Cloudflare Workers AI：点「一键设置」复用磁帧鱼已登录的 Cloudflare（Account ID + API Token）；未授权时会弹出 Deploy 授权窗。手动填写时 Base URL 须把 `{account_id}` 换成真实 ID，否则该连接不参与路由。
    - 网关不再改写 DSH `.credentials.yaml`；若曾出现 Messages transport failed，先停网关，再重开 DSH 并重新保存官方 DeepSeek Key。
