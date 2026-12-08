@@ -1,10 +1,12 @@
 # CIZHENYU Free Token Gateway
 
-Curated free/trial provider catalog → paste keys → local rotation gateway for DSH / OpenCode.
+Curated free/trial provider catalog → paste keys → local rotation gateway for DSH / OpenCode, **plus per-project local memory** (SQLite + Workers/local embeddings).
 
 - Repo: https://github.com/youcizi-art/cizhenyu_free_token
 - Tool id: `free-token`
 - Default: `http://127.0.0.1:20188/` (UI) · `/v1` (API)
+- Project memory UI tab · data at `{systemRoot}/memory/projects/<id>/`  
+  (standalone `project-memory` tool is deprecated / merged here)
 
 ## Commands
 

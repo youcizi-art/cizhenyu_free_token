@@ -12,7 +12,7 @@
         <div>
           <p class="brand-kicker">Cizhenyu</p>
           <h1>Free Token Gateway</h1>
-          <p class="header-sub">统一管理免费 / 付费上游；Agent 可选 auto 或任意已连接物理模型；支持 Cloudflare AI Gateway 真实接入。</p>
+          <p class="header-sub">模型网关 + 项目记忆：管理上游与轮换，按运营项目索引本机记忆，work 档自动注入短上下文。</p>
         </div>
         <div id="wireBadge" class="badge" aria-live="polite">…</div>
       </header>
@@ -29,6 +29,9 @@
         </button>
         <button type="button" class="tab" data-tab="strategy" role="tab" aria-selected="false">
           策略与状态
+        </button>
+        <button type="button" class="tab" data-tab="memory" role="tab" aria-selected="false">
+          项目记忆
         </button>
       </nav>
 
@@ -248,6 +251,55 @@
               </div>
             </div>
           </details>
+        </div>
+      </section>
+
+      <section id="panel-memory" class="panel" role="tabpanel">
+        <p class="panel-intro">
+          按运营项目（<code>object/&lt;项目&gt;</code>）建立本机记忆。work 档聊天会自动带上相关摘录；economy 不注入。
+        </p>
+        <div class="strategy-grid">
+          <div class="surface-card">
+            <h2>当前项目</h2>
+            <p class="card-desc" id="memPathHint">选择要索引的运营项目目录。</p>
+            <div class="field-grid">
+              <label class="field span-2">
+                <span>运营项目</span>
+                <select id="memProject"></select>
+              </label>
+            </div>
+            <div id="memStats" class="stat-strip" style="margin-top: 1rem" aria-label="记忆状态"></div>
+            <div class="card-actions" style="margin-top: 1rem">
+              <button type="button" id="btnMemIngest" class="btn primary">更新索引</button>
+              <button type="button" id="btnMemRefresh" class="btn ghost">刷新状态</button>
+            </div>
+            <p class="muted small" id="memIngestMsg" style="margin-top: 0.75rem"></p>
+          </div>
+
+          <div class="surface-card">
+            <h2>试检索</h2>
+            <p class="card-desc">用一句话验证记忆是否命中；结果以可读摘录展示。</p>
+            <label class="field">
+              <span>查询</span>
+              <textarea id="memQuery" rows="3" placeholder="例如：登录流程在哪个文件？"></textarea>
+            </label>
+            <div class="card-actions" style="margin-top: 0.75rem">
+              <button type="button" id="btnMemSearch" class="btn">检索</button>
+            </div>
+            <div id="memHits" style="margin-top: 1rem"></div>
+          </div>
+
+          <div class="surface-card">
+            <h2>工作笔记</h2>
+            <p class="card-desc">记下决策、坑点或约定，之后可被检索。</p>
+            <label class="field">
+              <span>笔记内容</span>
+              <textarea id="memNote" rows="3" placeholder="例如：认证中间件统一走 object/default/auth.ts"></textarea>
+            </label>
+            <div class="card-actions" style="margin-top: 0.75rem">
+              <button type="button" id="btnMemNote" class="btn">写入笔记</button>
+            </div>
+          </div>
         </div>
       </section>
 

@@ -49,6 +49,7 @@ import {
 } from "./lib/key_health.mjs";
 import { listProfiles } from "./lib/profiles.mjs";
 import { proxyEmbeddings } from "./lib/embeddings.mjs";
+import { handleMemoryApi } from "./lib/memory_http.mjs";
 import { loadObservability } from "./lib/observability.mjs";
 import {
   applyOnGatewayUp,
@@ -192,8 +193,13 @@ async function handle(req, res) {
       connections: (cfg.connections || []).filter((c) => c.enabled !== false).length,
       models: listModelIds(cfg).length,
       wire: wireStatus(),
+      memory: true,
       pid: process.pid,
     });
+    return;
+  }
+
+  if (await handleMemoryApi(path, req.method, req, res, { readJson, sendJson })) {
     return;
   }
 

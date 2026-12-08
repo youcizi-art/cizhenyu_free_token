@@ -628,6 +628,122 @@ async function refreshRoute() {
   }
 }
 
+let memProjectsCache = [];
+
+function currentMemProjectId() {
+  return ($("memProject")?.value || "default").trim() || "default";
+}
+
+function renderMemStats(stats) {
+  const root = $("memStats");
+  if (!root) return;
+  if (!stats) {
+    root.innerHTML = `<div class="stat-tile"><p class="label">状态</p><p class="value">—</p><p class="hint">加载中</p></div>`;
+    return;
+  }
+  const indexed = (stats.chunks || 0) > 0;
+  root.innerHTML = `
+    <div class="stat-tile ${indexed ? "accent" : ""}">
+      <p class="label">索引文件</p>
+      <p class="value">${stats.files ?? 0}</p>
+      <p class="hint">${indexed ? "已建立记忆" : "尚未索引"}</p>
+    </div>
+    <div class="stat-tile">
+      <p class="label">片段</p>
+      <p class="value">${stats.chunks ?? 0}</p>
+      <p class="hint">已嵌入 ${stats.embeddedChunks ?? 0}</p>
+    </div>
+    <div class="stat-tile">
+      <p class="label">笔记</p>
+      <p class="value">${stats.notes ?? 0}</p>
+      <p class="hint">${stats.embedProvider || "embedding 自动选择"}</p>
+    </div>
+    <div class="stat-tile">
+      <p class="label">上次更新</p>
+      <p class="value" style="font-size:1rem">${
+        stats.lastIngestAt ? escapeHtml(String(stats.lastIngestAt).slice(0, 16).replace("T", " ")) : "—"
+      }</p>
+      <p class="hint">work 档会自动注入</p>
+    </div>
+  `;
+}
+
+function renderMemHits(data) {
+  const root = $("memHits");
+  if (!root) return;
+  if (!data?.ok) {
+    root.innerHTML = `<p class="muted small">${escapeHtml(data?.error || "检索失败")}</p>`;
+    return;
+  }
+  const hits = Array.isArray(data.hits) ? data.hits : [];
+  const notes = Array.isArray(data.notes) ? data.notes : [];
+  if (!hits.length && !notes.length) {
+    root.innerHTML =
+      '<p class="muted small">没有命中。可先点「更新索引」，或换个更具体的问题。</p>';
+    return;
+  }
+  const hitHtml = hits
+    .slice(0, 8)
+    .map((h) => {
+      const title = `${h.path}:${h.startLine}-${h.endLine}`;
+      const score = Number(h.score || 0).toFixed(2);
+      const body = String(h.content || "").slice(0, 420);
+      return `<div class="surface-card" style="padding:0.85rem;margin-bottom:0.65rem">
+        <div class="chip-row" style="margin-bottom:0.4rem">
+          <span class="pill ok">${escapeHtml(title)}</span>
+          <span class="pill muted">相关度 ${score}</span>
+        </div>
+        <pre class="muted small" style="white-space:pre-wrap;margin:0;max-height:140px;overflow:auto">${escapeHtml(body)}</pre>
+      </div>`;
+    })
+    .join("");
+  const noteHtml = notes
+    .slice(0, 5)
+    .map(
+      (n) =>
+        `<div class="chip-row" style="margin-bottom:0.35rem"><span class="pill muted">笔记 · ${escapeHtml(
+          n.kind || "work",
+        )}</span><span class="muted small">${escapeHtml(String(n.text || "").slice(0, 180))}</span></div>`,
+    )
+    .join("");
+  root.innerHTML = `${hitHtml}${noteHtml ? `<h3 style="margin:0.75rem 0 0.4rem;font-size:0.95rem">相关笔记</h3>${noteHtml}` : ""}`;
+}
+
+async function refreshMemory(keepProject = true) {
+  const sel = $("memProject");
+  if (!sel) return;
+  const prev = keepProject ? currentMemProjectId() : "";
+  try {
+    const data = await fetch("/api/memory/projects").then((r) => r.json());
+    memProjectsCache = Array.isArray(data.projects) ? data.projects : [];
+    sel.innerHTML = "";
+    for (const p of memProjectsCache) {
+      const o = document.createElement("option");
+      o.value = p.id;
+      const chunks = p.stats?.chunks || 0;
+      o.textContent = `${p.id}${p.exists ? "" : "（目录不存在）"}${chunks ? ` · ${chunks} 片段` : ""}`;
+      sel.appendChild(o);
+    }
+    if (!sel.options.length) {
+      const o = document.createElement("option");
+      o.value = "default";
+      o.textContent = "default";
+      sel.appendChild(o);
+    }
+    if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+    const cur = memProjectsCache.find((p) => p.id === currentMemProjectId());
+    if ($("memPathHint")) {
+      $("memPathHint").textContent = cur?.path
+        ? `目录：${cur.path}`
+        : "选择要索引的运营项目目录。";
+    }
+    renderMemStats(cur?.stats || null);
+  } catch (e) {
+    if ($("memPathHint")) $("memPathHint").textContent = String(e?.message || e);
+    renderMemStats(null);
+  }
+}
+
 function openConnect(providerId) {
   const p = (catalog.providers || []).find((x) => x.id === providerId);
   if (!p) return;
@@ -831,7 +947,89 @@ document.querySelectorAll(".tab").forEach((tab) => {
     $(`panel-${tab.dataset.tab}`).classList.add("active");
     if (tab.dataset.tab === "strategy") void refreshRoute();
     if (tab.dataset.tab === "cf-gateway") void refreshCfGatewayPanel();
+    if (tab.dataset.tab === "memory") void refreshMemory(true);
   });
+});
+
+$("memProject")?.addEventListener("change", () => {
+  const cur = memProjectsCache.find((p) => p.id === currentMemProjectId());
+  if ($("memPathHint")) {
+    $("memPathHint").textContent = cur?.path ? `目录：${cur.path}` : "选择要索引的运营项目目录。";
+  }
+  renderMemStats(cur?.stats || null);
+  if ($("memHits")) $("memHits").innerHTML = "";
+});
+
+$("btnMemRefresh")?.addEventListener("click", () => void refreshMemory(true));
+
+$("btnMemIngest")?.addEventListener("click", async () => {
+  const projectId = currentMemProjectId();
+  const msg = $("memIngestMsg");
+  if (msg) msg.textContent = "正在索引，请稍候…";
+  $("btnMemIngest").disabled = true;
+  try {
+    const res = await fetch("/api/memory/ingest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) {
+      toast(data.error || "索引失败");
+      if (msg) msg.textContent = data.error || "索引失败";
+      return;
+    }
+    toast(
+      `索引完成：更新 ${data.upserted || 0} · 跳过 ${data.skipped || 0} · 删除 ${data.removed || 0}`,
+    );
+    if (msg) {
+      msg.textContent = `扫描 ${data.scanned || 0} 个文件；片段 ${data.stats?.chunks ?? "—"}`;
+    }
+    await refreshMemory(true);
+  } catch (e) {
+    toast(String(e?.message || e));
+    if (msg) msg.textContent = String(e?.message || e);
+  } finally {
+    $("btnMemIngest").disabled = false;
+  }
+});
+
+$("btnMemSearch")?.addEventListener("click", async () => {
+  const query = ($("memQuery")?.value || "").trim();
+  if (!query) {
+    toast("请输入检索内容");
+    return;
+  }
+  const res = await fetch("/api/memory/retrieve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ projectId: currentMemProjectId(), query, topK: 8, pack: true }),
+  });
+  const data = await res.json().catch(() => ({}));
+  renderMemHits(data);
+  if (data.ok) toast(`命中 ${(data.hits || []).length} 条片段`);
+  else toast(data.error || "检索失败");
+});
+
+$("btnMemNote")?.addEventListener("click", async () => {
+  const text = ($("memNote")?.value || "").trim();
+  if (!text) {
+    toast("请填写笔记");
+    return;
+  }
+  const res = await fetch("/api/memory/notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ projectId: currentMemProjectId(), text }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) {
+    toast(data.error || "写入失败");
+    return;
+  }
+  if ($("memNote")) $("memNote").value = "";
+  toast("笔记已写入");
+  await refreshMemory(true);
 });
 
 document.querySelectorAll(".chip").forEach((chip) => {
