@@ -1,7 +1,7 @@
 {
   "version": 2,
   "updatedAt": "2026-12-16",
-  "note": "静态策展目录（2026-12-16 对照官方文档 / 公开 models API 修订）。免费策略与模型 id 仍可能变动，以商家官网为准。",
+  "note": "静态策展目录（2026-12-16）：仅保留具备工具调用/适合 Agent 项目的模型 id；纯对话向已剔除。免费策略仍可能变动，以商家官网为准。",
   "providers": [
     {
       "id": "discount-token",
@@ -14,12 +14,12 @@
       "models": [
         "deepseek-v4.1-flash-1214",
         "deepseek-v4.1-flash",
-        "deepseek-v4.1-flash-1017",
         "deepseek-v4-pro-0813",
         "glm-5.3-flash",
         "glm-5.3-flashx",
+        "glm-5.4",
         "glm-5.3",
-        "glm-5.4"
+        "deepseek-v4.1-flash-1017"
       ],
       "modelCapabilities": {
         "glm-5.3-flash": [
@@ -32,7 +32,7 @@
         ]
       },
       "quotaHint": "批发价约官方 4.5 折起；按量计费，余额在控制台查看",
-      "notes": "OpenAI 兼容。主推 DeepSeek V4.1 Flash / V4 Pro 与 GLM-5.3/5.4 系列；模型以 66opc.com/api/pricing 与控制台为准。注册请用站内邀请链接。",
+      "notes": "OpenAI 兼容。默认 deepseek-v4.1-flash-1214（工具/Agent）。注册用站内邀请链接。",
       "limits": {
         "rpm": 60,
         "rpd": 10000
@@ -51,20 +51,18 @@
       "signupUrl": "https://openrouter.ai/keys",
       "docsUrl": "https://openrouter.ai/docs",
       "models": [
-        "meta/muse-ember-1.1:free",
-        "liquid/lfm-3-1.7b:free",
+        "scaledown/toolcall-fast:free",
         "recursive/flint-v1.1:free",
-        "nvidia/nemotron-3.5-super-vl:free",
-        "nvidia/nemotron-3.5-lightning:free",
         "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3.5-lightning:free",
+        "nvidia/nemotron-3.5-super-vl:free",
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-        "google/gemma-4-26b-a4b-it:free",
-        "google/gemma-4-31b-it:free",
         "z-ai/glm-5.3:free",
-        "scaledown/toolcall-fast:free"
+        "google/gemma-4-31b-it:free",
+        "google/gemma-4-26b-a4b-it:free"
       ],
       "quotaHint": "约 20 RPM / 50 RPD；充值 ≥$10 后免费模型可到 1000 RPD",
-      "notes": "2026-12 公开 /models 仅见上述 :free id（ling/ernie/particle/flint-v1.0 等已下线）。可用 openrouter/free 路由；目录会轮换。",
+      "notes": "默认优先 toolcall-fast；目录会轮换。",
       "limits": {
         "rpm": 20,
         "rpd": 50
@@ -74,6 +72,10 @@
         "tools"
       ],
       "modelCapabilities": {
+        "nvidia/nemotron-3.5-super-vl:free": [
+          "text",
+          "image"
+        ],
         "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": [
           "text",
           "image"
@@ -83,14 +85,6 @@
           "image"
         ],
         "google/gemma-4-31b-it:free": [
-          "text",
-          "image"
-        ],
-        "nvidia/nemotron-3.5-super-vl:free": [
-          "text",
-          "image"
-        ],
-        "meta/muse-ember-1.1:free": [
           "text",
           "image"
         ]
@@ -111,7 +105,7 @@
       ],
       "modelCapabilities": {},
       "quotaHint": "免费层约 30 RPM / 1K RPD，TPM 较紧，适合短请求",
-      "notes": "极速推理。官方 production：gpt-oss / llama-3.1-8b-instant / llama-3.3-70b-versatile；preview：qwen/qwen3.8-27b。以 console.groq.com/docs/models 为准。",
+      "notes": "默认 openai/gpt-oss-120b；qwen3.8-27b 为 Preview。",
       "limits": {
         "rpm": 30,
         "rpd": 1000,
@@ -139,13 +133,10 @@
         "gemini-4-hydrogen",
         "gemini-4-neon",
         "gemini-3.8-flash",
-        "gemini-3.6-flash",
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-        "gemini-flash-latest"
+        "gemini-3.6-flash"
       ],
       "quotaHint": "免费层按模型有 RPM/日限额；免费内容可能用于改进产品",
-      "notes": "AI Studio OpenAI 兼容端点。优先 Gemini 4 Hydrogen/Neon；3.7 不存在。live 端点模型以 aistudio.google.com/docs/models 为准。",
+      "notes": "适合 Agent/工具调用的 Gemini 4 / 3.x Flash；",
       "limits": {
         "rpm": 15,
         "rpd": 1500
@@ -160,12 +151,12 @@
       "signupUrl": "https://cloud.cerebras.ai/",
       "docsUrl": "https://inference-docs.cerebras.ai/",
       "models": [
-        "inkling-2-small",
         "gpt-oss-120b",
-        "qwen-3.8-27b"
+        "qwen-3.8-27b",
+        "inkling-2-small"
       ],
       "quotaHint": "免费/试用额度与模型目录变动较快，以控制台为准",
-      "notes": "Shared Inference 当前目录：inkling-2-small（Preview）/ gpt-oss-120b / qwen-3.8-27b。",
+      "notes": "默认 gpt-oss-120b（工具调用稳）。inkling-2-small 为 Preview。",
       "limits": {
         "rpm": 30,
         "rpd": 14400
@@ -187,11 +178,10 @@
         "mistral-small-latest",
         "mistral-large-latest",
         "ministral-14b-latest",
-        "ministral-8b-latest",
-        "ministral-3b-latest"
+        "ministral-8b-latest"
       ],
       "quotaHint": "实验/试用额度以控制台为准",
-      "notes": "优先 *-latest（现指向 Small 4 / Large 4）。pixtral-large / codestral-latest / medium-latest 已 retired 或临近下线。看图用 ministral-14b-latest。",
+      "notes": "默认 mistral-small-latest。",
       "limits": {
         "rpm": 60,
         "rpd": 1000
@@ -201,11 +191,7 @@
         "tools"
       ],
       "modelCapabilities": {
-        "ministral-3b-latest": [
-          "text",
-          "image"
-        ],
-        "ministral-8b-latest": [
+        "mistral-small-latest": [
           "text",
           "image"
         ],
@@ -213,11 +199,11 @@
           "text",
           "image"
         ],
-        "mistral-small-latest": [
+        "ministral-14b-latest": [
           "text",
           "image"
         ],
-        "ministral-14b-latest": [
+        "ministral-8b-latest": [
           "text",
           "image"
         ]
@@ -236,11 +222,10 @@
         "command-a-03-2025",
         "command-a-reasoning-08-2025",
         "command-r-plus-08-2024",
-        "command-r-08-2024",
         "command-r7b-12-2024"
       ],
       "quotaHint": "Trial Key 约 1000 次/月；注意非商用条款",
-      "notes": "走 OpenAI 兼容端点。新增 command-a-plus-05-2026；无日期后缀的 command-r / command-r-plus 已 Deprecated。",
+      "notes": "Command A 系适合工具/Agent；默认 command-a-plus。",
       "limits": {
         "rpm": 20,
         "rpd": 40
@@ -259,17 +244,16 @@
       "signupUrl": "https://build.nvidia.com/",
       "docsUrl": "https://docs.api.nvidia.com/",
       "models": [
-        "nvidia/nemotron-3-ultra-550b-a55b",
-        "nvidia/nemotron-3.5-lightning-30b-a3b",
         "openai/gpt-oss-120b",
-        "openai/gpt-oss-20b",
-        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-        "meta/llama-3.3-70b-instruct",
+        "nvidia/nemotron-3-ultra-550b-a55b",
         "deepseek-ai/deepseek-v4-flash",
-        "z-ai/glm-5.3-flash"
+        "z-ai/glm-5.3-flash",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+        "openai/gpt-oss-20b",
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5"
       ],
       "quotaHint": "开发者免费额度，按模型限流，适合原型",
-      "notes": "NVIDIA 账号领取 API Key。模型 id 以 docs.api.nvidia.com/nim/reference/llm-apis 为准（deepseek-r1 / gemma-3-27b-it 已不在主列表）。",
+      "notes": "默认优先 gpt-oss / nemotron / deepseek-v4-flash（工具调用）。",
       "limits": {
         "rpm": 40,
         "rpd": 1000
@@ -290,12 +274,11 @@
       "models": [
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "moonshotai/Kimi-K3.1-Pro",
-        "Qwen/Qwen3.5-9B",
         "zai-org/GLM-5.3-Flash",
         "zai-org/GLM-5.3"
       ],
       "quotaHint": "新用户常有试用 credit",
-      "notes": "以 docs.together.ai serverless 目录为准。旧 Llama-3.1-Turbo / DeepSeek-R1-Distill / gpt-oss 等已轮换。",
+      "notes": " Agent 向 serverless（DeepSeek/Kimi/GLM）",
       "limits": {
         "rpm": 60,
         "rpd": 1000
@@ -314,13 +297,13 @@
       "signupUrl": "https://fireworks.ai/account/api-keys",
       "docsUrl": "https://docs.fireworks.ai/",
       "models": [
-        "accounts/fireworks/models/kimi-k3p1-pro",
         "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+        "accounts/fireworks/models/kimi-k3p1-pro",
         "accounts/fireworks/models/glm-5p3-flash",
         "accounts/fireworks/models/minimax-m3p1-flash"
       ],
       "quotaHint": "试用 credit 以账户为准",
-      "notes": "必须用 accounts/fireworks/models/… 全路径。旧 kimi-k2p5 / deepseek-v3 / llama-v3p1-8b 等已不在 serverless 主推。",
+      "notes": "默认 deepseek-v4p1-flash-1214。",
       "limits": {
         "rpm": 60,
         "rpd": 1000
@@ -339,15 +322,15 @@
       "signupUrl": "https://deepinfra.com/dash/api_keys",
       "docsUrl": "https://deepinfra.com/docs",
       "models": [
-        "openai/gpt-oss-120b",
-        "openai/gpt-oss-20b",
-        "deepseek-ai/DeepSeek-V4-Flash",
         "deepseek-ai/DeepSeek-V4.1-Flash",
+        "deepseek-ai/DeepSeek-V4-Flash",
         "zai-org/GLM-5.3-Flash",
-        "zai-org/GLM-5.3"
+        "zai-org/GLM-5.3",
+        "openai/gpt-oss-120b",
+        "openai/gpt-oss-20b"
       ],
       "quotaHint": "新用户试用额度；耗尽后按量付费",
-      "notes": "目录取自 DeepInfra pricing 当前项；试用额度耗尽后按量。",
+      "notes": "默认 DeepSeek-V4.1-Flash（工具/Agent）。",
       "limits": {
         "rpm": 60,
         "rpd": 1000
@@ -367,12 +350,12 @@
       "docsUrl": "https://docs.sambanova.ai/",
       "models": [
         "gpt-oss-120b",
+        "GLM-5.3",
         "MiniMax-M3.1-Flash",
-        "gemma-4-31B-it",
-        "GLM-5.3"
+        "gemma-4-31B-it"
       ],
       "quotaHint": "常有试用 credit，可能需绑卡",
-      "notes": "SambaCloud 当前仅此四 id（均为 Preview）；旧 Llama-3.3 / Qwen3-32B 已下线。",
+      "notes": "默认 gpt-oss-120b。均为 Preview，支持工具调用场景。",
       "limits": {
         "rpm": 30,
         "rpd": 500
@@ -401,13 +384,12 @@
       "signupUrl": "https://app.hyperbolic.xyz/",
       "docsUrl": "https://docs.hyperbolic.xyz/",
       "models": [
-        "meta-llama/Meta-Llama-3.1-8B-Instruct",
-        "meta-llama/Llama-3.3-70B-Instruct",
+        "deepseek-ai/DeepSeek-V3",
         "Qwen/Qwen2.5-72B-Instruct",
-        "deepseek-ai/DeepSeek-V3"
+        "meta-llama/Llama-3.3-70B-Instruct"
       ],
       "quotaHint": "新用户常有 credit",
-      "notes": "注册领额度后创建 Key。模型以 app.hyperbolic.xyz 为准（公开目录变动快）。",
+      "notes": "默认 DeepSeek-V3。具体以控制台为准。",
       "limits": {
         "rpm": 60,
         "rpd": 1000
@@ -426,16 +408,15 @@
       "signupUrl": "https://token.llm7.io/",
       "docsUrl": "https://docs.llm7.io/",
       "models": [
-        "gpt-oss:20b",
         "gpt-oss:120b",
-        "Qwen3.8-Flash",
+        "gpt-oss:20b",
         "glm-5.3-flash",
-        "gemma4:31b",
-        "mistral-Nemo-Instruct-2407",
-        "llama-4-maverick"
+        "Qwen3.8-Flash",
+        "llama-4-maverick",
+        "gemma4:31b"
       ],
       "quotaHint": "免费 token 有 RPM/时限；匿名也能试 turbo",
-      "notes": "到 token.llm7.io 领免费 token。目录轮换快；id 大小写以 /v1/models 为准。",
+      "notes": "默认 gpt-oss:120b。",
       "limits": {
         "rpm": 20,
         "rpd": 500
@@ -454,22 +435,22 @@
       "signupUrl": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/",
       "docsUrl": "https://help.ovhcloud.com/csm/en-public-cloud-ai-endpoints",
       "models": [
-        "Meta-Llama-3_3-70B-Instruct",
         "gpt-oss-120b",
         "gpt-oss-20b",
-        "Qwen2.5-VL-72B-Instruct",
-        "Mistral-Small-3.2-24B-Instruct-2506",
         "Qwen3.8-27B",
+        "Mistral-Small-3.2-24B-Instruct-2506",
         "Qwen3.5-9B",
-        "gemma-4-26b-a4b"
+        "gemma-4-26b-a4b",
+        "Qwen2.5-VL-72B-Instruct"
       ],
       "quotaHint": "匿名约 2 RPM/模型/IP；更高额度需账号",
-      "notes": "EU 托管。匿名可先用占位 Key（如 ovh-anon）试通。Qwen3-32B 已不在公开 /models。",
+      "notes": "默认 gpt-oss-120b。",
       "limits": {
         "rpm": 2
       },
       "capabilities": [
-        "text"
+        "text",
+        "tools"
       ],
       "modelCapabilities": {
         "Qwen2.5-VL-72B-Instruct": [
@@ -492,14 +473,14 @@
       "docsUrl": "https://kilo.ai/docs/gateway/models-and-providers",
       "models": [
         "kilo-auto/free",
+        "scaledown/toolcall-fast:free",
         "nvidia/nemotron-3-ultra-550b-a55b:free",
         "nvidia/nemotron-3.5-lightning:free",
         "google/gemma-4-31b-it:free",
-        "meta/muse-ember-1.1:free",
         "recursive/flint-v1.1:free"
       ],
       "quotaHint": "约 200 req/hr/IP；免费池变动快",
-      "notes": "免费池可无 Key 或占位 Key。优先 kilo-auto/free；flint-v1.0 已换 flint-v1.1。",
+      "notes": "默认 kilo-auto/free；",
       "limits": {
         "rpm": 20,
         "rpd": 200
@@ -519,19 +500,34 @@
       "docsUrl": "https://developers.cloudflare.com/workers-ai/",
       "models": [
         "@cf/openai/gpt-oss-120b",
+        "@cf/openai/gpt-oss-20b",
+        "@cf/qwen/qwen3.8-27b",
         "@cf/meta/llama-4-scout-17b-16e-instruct",
-        "@cf/google/gemma-4-26b-a4b-it",
-        "@cf/qwen/qwen2.5-coder-32b-instruct"
+        "@cf/google/gemma-4-26b-a4b-it"
       ],
       "quotaHint": "约 10,000 Neurons/天（账户共享）",
-      "notes": "磁帧鱼已登录 Cloudflare 时可一键设置；手动时需替换 Base URL 的 {account_id}。旧 llama-3.3 / gemma-3-12b / deepseek-r1-distill 已不在当前主推。",
+      "notes": "默认 gpt-oss-120b。",
       "limits": {
         "rpd": 400
       },
       "capabilities": [
         "text",
         "tools"
-      ]
+      ],
+      "modelCapabilities": {
+        "@cf/meta/llama-4-scout-17b-16e-instruct": [
+          "text",
+          "image"
+        ],
+        "@cf/google/gemma-4-26b-a4b-it": [
+          "text",
+          "image"
+        ],
+        "@cf/qwen/qwen3.8-27b": [
+          "text",
+          "image"
+        ]
+      }
     },
     {
       "id": "siliconflow",
@@ -542,15 +538,13 @@
       "signupUrl": "https://cloud.siliconflow.cn/account/ak",
       "docsUrl": "https://docs.siliconflow.cn/",
       "models": [
-        "Qwen/Qwen3-8B",
-        "Qwen/Qwen3.5-4B",
-        "Qwen/Qwen3.8-27B",
         "deepseek-ai/DeepSeek-V4.1-Flash",
         "deepseek-ai/DeepSeek-V3.2",
-        "Qwen/Qwen2.5-7B-Instruct"
+        "Qwen/Qwen3.8-27B",
+        "Qwen/Qwen3-8B"
       ],
       "quotaHint": "部分模型永久免费；多数按量。国内需实名",
-      "notes": "国内可达性好。免费/标价以 cloud.siliconflow.cn/pricing 为准；优先 Qwen3 / DeepSeek-V4.1-Flash。",
+      "notes": "默认 DeepSeek-V4.1-Flash。",
       "limits": {
         "rpm": 60,
         "rpd": 2000
@@ -569,16 +563,14 @@
       "signupUrl": "https://modelscope.cn/my/myaccesstoken",
       "docsUrl": "https://modelscope.cn/docs/model-service/API-Inference/intro",
       "models": [
-        "Qwen/Qwen3-8B",
-        "Qwen/Qwen2.5-7B-Instruct",
-        "Qwen/Qwen2.5-14B-Instruct",
         "Qwen/Qwen2.5-Coder-32B-Instruct",
+        "Qwen/Qwen3-8B",
         "Qwen/QwQ-32B",
         "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
-        "LLM-Research/Meta-Llama-3.1-8B-Instruct"
+        "Qwen/Qwen2.5-14B-Instruct"
       ],
       "quotaHint": "注册用户免费推理；约 2000 RPD 总限额（动态）",
-      "notes": "需阿里云账号绑定与实名。模型以魔搭推理控制台当前列表为准。",
+      "notes": "默认 Coder-32B。以控制台为准。",
       "capabilities": [
         "text",
         "tools"
@@ -596,12 +588,11 @@
         "glm-5.3-flash",
         "glm-5.3-flashx",
         "glm-4.7-flash",
-        "glm-4.5-flash",
-        "glm-4-flash-250414",
-        "glm-4.6v-flash"
+        "glm-4.6v-flash",
+        "glm-4.5-flash"
       ],
       "quotaHint": "Flash 系列常有永久免费额度，并发有限",
-      "notes": "国内 open.bigmodel.cn；国际站 api.z.ai。主推 glm-5.3-flash（多模态）；看图也可用 glm-4.6v-flash。",
+      "notes": "默认 glm-5.3-flash（工具+多模态）。",
       "limits": {
         "rpm": 60,
         "rpd": 5000
@@ -611,11 +602,11 @@
         "tools"
       ],
       "modelCapabilities": {
-        "glm-5.3-flashx": [
+        "glm-5.3-flash": [
           "text",
           "image"
         ],
-        "glm-5.3-flash": [
+        "glm-5.3-flashx": [
           "text",
           "image"
         ],
@@ -638,7 +629,7 @@
         "deepseek-v4-pro"
       ],
       "quotaHint": "按量付费，价格低；偶有活动额度",
-      "notes": "官方定价页仅 deepseek-flash / deepseek-v4-pro；chat/reasoner 已不再作为主推 id。",
+      "notes": "官方 deepseek-flash / deepseek-v4-pro ；适合 Agent 项目。",
       "limits": {
         "rpm": 60,
         "rpd": 10000
@@ -679,7 +670,7 @@
         ]
       },
       "quotaHint": "新用户常有免费额度",
-      "notes": "开放平台已迁至 platform.kimi.com（控制台 API Key 为新版）；国内 baseUrl 仍为 api.moonshot.cn/v1。优先 kimi-k3.1-pro / highspeed；K3 支持图/视频。K2 系列对新用户逐步关闭，moonshot-v1-* 等已下线。",
+      "notes": "默认 kimi-k3.1-pro。",
       "limits": {
         "rpm": 60,
         "rpd": 5000
@@ -699,16 +690,15 @@
       "docsUrl": "https://help.aliyun.com/zh/model-studio/",
       "models": [
         "qwen4-max",
-        "qwen3.7-plus",
         "qwen3.8-flash",
-        "qwen-plus",
-        "qwen-turbo",
+        "qwen3.7-plus",
         "deepseek-v4.1-flash-1214",
         "deepseek-v4-pro-0813",
+        "qwen-plus",
         "qwen3-vl-plus"
       ],
       "quotaHint": "新用户常有免费 token；之后按量",
-      "notes": "OpenAI 兼容模式。优先 qwen4-max / qwen3.8-flash；看图用 qwen3-vl-plus 或 qwen4-max。",
+      "notes": "默认 qwen4-max。",
       "limits": {
         "rpm": 60,
         "rpd": 2000
@@ -739,12 +729,11 @@
       "models": [
         "doubao-seed-1-6-250615",
         "doubao-1-5-pro-32k-250115",
-        "doubao-1-5-lite-32k",
-        "deepseek-r1-250120",
-        "deepseek-v3-250324"
+        "deepseek-v3-250324",
+        "deepseek-r1-250120"
       ],
       "quotaHint": "新用户试用额度；模型 id 常为接入点名",
-      "notes": "控制台创建接入点后，常需把模型 id 换成你的 endpoint id。",
+      "notes": "默认 doubao-seed。",
       "capabilities": [
         "text",
         "tools"
@@ -763,7 +752,7 @@
         "MiniMax-M3"
       ],
       "quotaHint": "新用户试用额度以控制台为准",
-      "notes": "旧 MiniMax-Text-01 / abab6.5* 已不在当前文档主推。OpenAI 兼容 list-models 以平台为准。",
+      "notes": "M3/M3.1 支持工具调用。默认 MiniMax-M3.1-Flash。",
       "capabilities": [
         "text",
         "tools"
@@ -778,15 +767,14 @@
       "signupUrl": "https://www.aionlabs.ai/app/api-keys/",
       "docsUrl": "https://www.aionlabs.ai/",
       "models": [
-        "aion-labs/aion-2.0",
-        "aion-labs/aion-3.0",
-        "aion-labs/aion-3.0-mini",
         "aion-labs/aion-3.5",
         "aion-labs/aion-3.5-mini",
-        "aion-labs/aion-rp-llama-3.1-8b"
+        "aion-labs/aion-3.0",
+        "aion-labs/aion-3.0-mini",
+        "aion-labs/aion-2.0"
       ],
       "quotaHint": "约 15 RPM / 20K TPD，免绑卡",
-      "notes": "偏角色扮演/故事；公开 /models 已含 aion-3.5 系列。",
+      "notes": "通用 Agent 仍优先 DeepSeek/GLM/Gemini。",
       "capabilities": [
         "text",
         "tools"
@@ -802,12 +790,12 @@
       "docsUrl": "https://axforge.ai/",
       "models": [
         "qwen3.8-27b",
-        "qwen3.8-flash-next",
         "glm-5.3-flash",
-        "mimo-v2.6-flash"
+        "mimo-v2.6-flash",
+        "qwen3.8-flash-next"
       ],
       "quotaHint": "约 3M tokens / 30 天（账户共享）",
-      "notes": "EU 托管开源模型。免绑卡永久免费层；id 以 console.axforge.ai 为准。",
+      "notes": "默认 qwen3.8-27b。EU 托管；以控制台为准。",
       "capabilities": [
         "text",
         "tools"
