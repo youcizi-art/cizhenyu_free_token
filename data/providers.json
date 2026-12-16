@@ -4,6 +4,45 @@
   "note": "静态策展目录（2026-12-16 对照官方文档 / 公开 models API 修订）。免费策略与模型 id 仍可能变动，以商家官网为准。",
   "providers": [
     {
+      "id": "discount-token",
+      "name": "打折Token（66opc）",
+      "tier": "cheap",
+      "protocol": "openai",
+      "baseUrl": "https://66opc.com/v1",
+      "signupUrl": "https://66opc.com/sign-up?aff=ak57",
+      "docsUrl": "https://66opc.com/docs",
+      "models": [
+        "deepseek-v4.1-flash-1214",
+        "deepseek-v4.1-flash",
+        "deepseek-v4.1-flash-1017",
+        "deepseek-v4-pro-0813",
+        "glm-5.3-flash",
+        "glm-5.3-flashx",
+        "glm-5.3",
+        "glm-5.4"
+      ],
+      "modelCapabilities": {
+        "glm-5.3-flash": [
+          "text",
+          "image"
+        ],
+        "glm-5.3-flashx": [
+          "text",
+          "image"
+        ]
+      },
+      "quotaHint": "批发价约官方 4.5 折起；按量计费，余额在控制台查看",
+      "notes": "OpenAI 兼容。主推 DeepSeek V4.1 Flash / V4 Pro 与 GLM-5.3/5.4 系列；模型以 66opc.com/api/pricing 与控制台为准。注册请用站内邀请链接。",
+      "limits": {
+        "rpm": 60,
+        "rpd": 10000
+      },
+      "capabilities": [
+        "text",
+        "tools"
+      ]
+    },
+    {
       "id": "openrouter-free",
       "name": "OpenRouter（:free 模型）",
       "tier": "free",
