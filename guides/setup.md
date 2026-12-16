@@ -21,6 +21,7 @@
 3. **商家目录**：点「去注册」到官网拿免费/试用 Key，再「填入密钥」保存连接。
 4. **策略与状态**：默认注入**全部物理模型**到 Agent（`provider/model`）。付费/高级模型可直选，不必走 auto。默认档位 **work**。确认后点「保存策略并重新接线」。
 5. **CF AI Gateway** 页（出站通道，不是商家）：只填 Gateway 名并开启。模型/Key 仍只在「我的连接」配一份；work 档经 Gateway 转发，economy 默认直连。可选「同步 Key 到 BYOK」。
+   - 若提示 `Authentication error`：当前凭证缺少 **AI Gateway** 权限。请到磁帧鱼「设置 → Cloudflare」用「打开推荐权限 Token 页」或「打开全账号读写 Token 页」**重新生成并粘贴** API Token（须含 AI Gateway Read/Edit/Run；BYOK 另需 Secrets Store）。仅浏览器 OAuth 不够。
 6. **重新打开** DSH / OpenCode（接线后请重开窗口刷新模型列表）。
    - 日常可用 **cizhenyu/auto**，或直选 `deepseek/deepseek-chat`、`groq/...` 等物理 id。
    - **项目记忆**页：选择 `object/<项目>` 后点「更新索引」。work 档聊天会自动注入短上下文；已并入本网关，无需另开 project-memory。

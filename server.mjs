@@ -516,6 +516,7 @@ async function handle(req, res) {
       sendJson(res, 200, {
         ok: false,
         error: e?.message || String(e),
+        permissionDenied: Boolean(e?.permissionDenied),
         accountId: auth.accountId,
         cfAiGateway: cfg.cfAiGateway,
         capableProviders: listGatewayCapableProviders(),
@@ -565,7 +566,11 @@ async function handle(req, res) {
         cfAiGateway: saved.cfAiGateway,
       });
     } catch (e) {
-      sendJson(res, 502, { ok: false, error: e?.message || String(e) });
+      sendJson(res, 502, {
+        ok: false,
+        error: e?.message || String(e),
+        permissionDenied: Boolean(e?.permissionDenied),
+      });
     }
     return;
   }
@@ -625,7 +630,11 @@ async function handle(req, res) {
         ...publicConfigView(saved),
       });
     } catch (e) {
-      sendJson(res, 502, { ok: false, error: e?.message || String(e) });
+      sendJson(res, 502, {
+        ok: false,
+        error: e?.message || String(e),
+        permissionDenied: Boolean(e?.permissionDenied),
+      });
     }
     return;
   }
@@ -676,7 +685,11 @@ async function handle(req, res) {
         ...publicConfigView(saved),
       });
     } catch (e) {
-      sendJson(res, 502, { ok: false, error: e?.message || String(e) });
+      sendJson(res, 502, {
+        ok: false,
+        error: e?.message || String(e),
+        permissionDenied: Boolean(e?.permissionDenied),
+      });
     }
     return;
   }
@@ -727,7 +740,11 @@ async function handle(req, res) {
         cfAiGateway: saved.cfAiGateway,
       });
     } catch (e) {
-      sendJson(res, 502, { ok: false, error: e?.message || String(e) });
+      sendJson(res, 502, {
+        ok: false,
+        error: e?.message || String(e),
+        permissionDenied: Boolean(e?.permissionDenied),
+      });
     }
     return;
   }

@@ -566,7 +566,9 @@ async function refreshCfGatewayPanel() {
       return;
     }
     if (!data.ok && data.error) {
-      status.textContent = data.error;
+      status.textContent = data.permissionDenied
+        ? `权限不足：${data.error}`
+        : data.error;
     } else {
       status.textContent = gwCfg.enabled
         ? `出站通道已开启 · Gateway「${gw}」· Account ${data.accountId || gwCfg.accountId || "—"}`
@@ -1216,6 +1218,11 @@ $("btnCfGwRefresh")?.addEventListener("click", () => {
   void refreshCfGatewayPanel();
 });
 
+function cfGwErrorToast(data, fallback) {
+  if (data?.needAuth) return "请先完成 Cloudflare 授权";
+  return data?.error || fallback;
+}
+
 $("btnCfGwEnsure")?.addEventListener("click", async () => {
   const gatewayId = ($("cfGatewayId")?.value || "cizhenyu").trim();
   const res = await fetch("/api/cf-ai-gateway/ensure", {
@@ -1225,7 +1232,7 @@ $("btnCfGwEnsure")?.addEventListener("click", async () => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    toast(data.needAuth ? "请先完成 Cloudflare 授权" : data.error || "创建失败");
+    toast(cfGwErrorToast(data, "创建失败"));
     return;
   }
   toast(data.created ? `已创建网关 ${gatewayId}` : `网关 ${gatewayId} 已存在`);
@@ -1248,7 +1255,7 @@ $("btnCfGwApply")?.addEventListener("click", async () => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    toast(data.needAuth ? "请先完成 Cloudflare 授权" : data.error || "保存失败");
+    toast(cfGwErrorToast(data, "保存失败"));
     return;
   }
   applyConfigPayload(data);
@@ -1265,7 +1272,7 @@ $("btnCfGwSyncByok")?.addEventListener("click", async () => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    toast(data.needAuth ? "请先完成 Cloudflare 授权" : data.error || "同步失败");
+    toast(cfGwErrorToast(data, "同步失败"));
     return;
   }
   if (data.cfAiGateway && config) {

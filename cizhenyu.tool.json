@@ -19,6 +19,17 @@
     "url": "http://127.0.0.1:20188/",
     "requireService": true
   },
+  "workbench": {
+    "url": "http://127.0.0.1:20188/",
+    "requireService": true,
+    "shell": {
+      "cms": false,
+      "crm": false,
+      "cf": true,
+      "project": false,
+      "agentModel": false
+    }
+  },
   "env": [
     { "name": "CIZHENYU_AUTH_DIR", "from": "credentialsDir" }
   ],
