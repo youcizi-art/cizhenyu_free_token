@@ -53,10 +53,15 @@ import { handleMemoryApi } from "./lib/memory_http.mjs";
 import { loadObservability } from "./lib/observability.mjs";
 import {
   applyOnGatewayUp,
+  buildDirectRoutes,
   restoreOnGatewayDown,
   resumeWireIfPreferred,
   wireStatus,
 } from "./lib/agent_wire.mjs";
+import {
+  MODEL_POLICY_PRESETS,
+  filterModelsByPolicy,
+} from "./lib/model_policy.mjs";
 import { ROOT, ensureHome, portPath, pidPath, defaultPort } from "./lib/paths.mjs";
 import { fetchCfCredentials, openCfAuth } from "./lib/bridge_client.mjs";
 import {
@@ -205,6 +210,52 @@ async function handle(req, res) {
 
   if (path === "/api/catalog" && req.method === "GET") {
     sendJson(res, 200, publicCatalog());
+    return;
+  }
+
+  /** 平台统一工具条消费接口：返回所有已配置物理模型（含直连路由与标准化能力画像） */
+  if (path === "/api/models/catalog" && req.method === "GET") {
+    const routes = buildDirectRoutes(cfg);
+    const models = routes.flatMap((r) =>
+      r.models.map((m) => ({
+        ...m,
+        routeKey: r.routeKey,
+        displayName: r.displayName,
+        viaGateway: r.viaGateway,
+        gatewayId: r.gatewayId,
+        baseUrl: r.baseUrl,
+      })),
+    );
+    sendJson(res, 200, {
+      ok: true,
+      mode: "control-plane-direct",
+      presets: MODEL_POLICY_PRESETS,
+      models,
+    });
+    return;
+  }
+
+  /** 平台统一工具条按工具 modelPolicy 实时过滤准入模型 */
+  if (path === "/api/models/evaluate" && req.method === "POST") {
+    let body = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      sendJson(res, 400, { ok: false, error: "invalid json" });
+      return;
+    }
+    const routes = buildDirectRoutes(cfg);
+    const models = routes.flatMap((r) =>
+      r.models.map((m) => ({
+        ...m,
+        routeKey: r.routeKey,
+        displayName: r.displayName,
+        viaGateway: r.viaGateway,
+        gatewayId: r.gatewayId,
+      })),
+    );
+    const result = filterModelsByPolicy(models, body?.modelPolicy || body?.policy || null);
+    sendJson(res, 200, { ok: true, ...result });
     return;
   }
 
