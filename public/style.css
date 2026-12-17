@@ -100,9 +100,16 @@ h1 {
   line-height: 1.5;
 }
 
-.badge {
+.header-wire {
   flex-shrink: 0;
   align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.badge {
+  flex-shrink: 0;
   padding: 0.45rem 0.85rem;
   border-radius: 999px;
   font-size: 0.78rem;

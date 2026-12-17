@@ -63,12 +63,28 @@ function kvItem(k, v) {
   return `<li><span class="k">${escapeHtml(k)}</span><span class="v">${escapeHtml(v)}</span></li>`;
 }
 
+function syncWireToggle(wire) {
+  const btn = $("btnWireToggle");
+  if (!btn) return;
+  if (!wire) {
+    btn.hidden = true;
+    return;
+  }
+  btn.hidden = false;
+  const connected = Boolean(wire.active);
+  btn.textContent = connected ? "断开" : "重连";
+  btn.className = connected ? "btn sm danger" : "btn sm primary";
+  btn.dataset.mode = connected ? "disconnect" : "reconnect";
+  btn.setAttribute("aria-label", connected ? "断开 Agent 接线" : "重新接线 Agent");
+}
+
 function renderWire(wire) {
   const badge = $("wireBadge");
   const list = $("statusList");
   if (!wire) {
     badge.textContent = "未知";
     badge.className = "badge";
+    syncWireToggle(null);
     if (list) list.innerHTML = kvItem("状态", "无法读取接线信息");
     return;
   }
@@ -79,6 +95,7 @@ function renderWire(wire) {
       ? "已启动，待连接商家"
       : "未接线";
   badge.className = ok ? "badge ok" : "badge";
+  syncWireToggle(wire);
 
   const upstreamCount =
     wire.upstreamCount ?? (config?.connections || []).filter((c) => c.enabled && c.hasApiKey).length;
@@ -1308,6 +1325,43 @@ $("btnRewire").addEventListener("click", async () => {
   const data = await fetch("/api/wire/apply", { method: "POST" }).then((r) => r.json());
   renderWire(data.wire || data);
   toast(data.ok === false ? `接线失败：${data.error}` : "已重新接线");
+});
+
+$("btnWireToggle")?.addEventListener("click", async () => {
+  const btn = $("btnWireToggle");
+  const mode = btn?.dataset.mode || "reconnect";
+  if (mode === "disconnect") {
+    const ok = await askConfirm({
+      title: "断开 Agent 接线",
+      message:
+        "断开后将恢复 DSH / OpenCode 自身的默认模型网关配置，并停止使用本机 Free Token 网关。确定断开？",
+      confirmText: "确认断开",
+      danger: true,
+    });
+    if (!ok) return;
+    btn.disabled = true;
+    try {
+      const data = await fetch("/api/wire/restore", { method: "POST" }).then((r) => r.json());
+      const wire = data.wire || data;
+      renderWire(wire);
+      toast(data.ok === false ? `断开失败：${data.error || "未知错误"}` : "已断开并恢复 Agent 默认配置");
+    } catch (e) {
+      toast(`断开失败：${e?.message || e}`);
+    } finally {
+      btn.disabled = false;
+    }
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const data = await fetch("/api/wire/apply", { method: "POST" }).then((r) => r.json());
+    renderWire(data.wire || data);
+    toast(data.ok === false ? `重连失败：${data.error}` : "已重新接线");
+  } catch (e) {
+    toast(`重连失败：${e?.message || e}`);
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 $("btnCopyKey").addEventListener("click", async () => {

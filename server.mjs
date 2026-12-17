@@ -387,7 +387,8 @@ async function handle(req, res) {
   }
 
   if (path === "/api/wire/restore" && req.method === "POST") {
-    sendJson(res, 200, { ok: true, wire: restoreOnGatewayDown() });
+    // UI「断开」：恢复 Agent 默认网关配置，并清除 preferWired，避免下次启动自动接线
+    sendJson(res, 200, { ok: true, wire: restoreOnGatewayDown({ clearPrefer: true }) });
     return;
   }
 

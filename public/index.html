@@ -14,7 +14,12 @@
           <h1>Free Token Gateway</h1>
           <p class="header-sub">模型网关 + 项目记忆：管理上游与轮换，按运营项目索引本机记忆，work 档自动注入短上下文。</p>
         </div>
-        <div id="wireBadge" class="badge" aria-live="polite">…</div>
+        <div class="header-wire">
+          <div id="wireBadge" class="badge" aria-live="polite">…</div>
+          <button type="button" id="btnWireToggle" class="btn sm" data-mode="reconnect" hidden>
+            重连
+          </button>
+        </div>
       </header>
 
       <nav class="tabs" role="tablist" aria-label="配置分区">
