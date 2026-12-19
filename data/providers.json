@@ -31,6 +31,24 @@
           "image"
         ]
       },
+      "modelProfiles": {
+        "deepseek-v4.1-flash-1214": {
+          "agentTier": "standard",
+          "contextTokens": 128000,
+          "maxOutputTokens": 65536,
+          "notes": "与官方 deepseek-flash 对齐：非 reasoning；避免思考预算挤占输出导致 DSH max-tokens 截断"
+        },
+        "deepseek-v4.1-flash": {
+          "agentTier": "standard",
+          "contextTokens": 128000,
+          "maxOutputTokens": 65536
+        },
+        "deepseek-v4.1-flash-1017": {
+          "agentTier": "standard",
+          "contextTokens": 128000,
+          "maxOutputTokens": 65536
+        }
+      },
       "quotaHint": "批发价约官方 4.5 折起；按量计费，余额在控制台查看",
       "notes": "OpenAI 兼容。默认 deepseek-v4.1-flash-1214（工具/Agent）。注册用站内邀请链接。",
       "limits": {
