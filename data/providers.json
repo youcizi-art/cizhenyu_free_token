@@ -1,7 +1,7 @@
 {
   "version": 2,
   "updatedAt": "2026-12-16",
-  "note": "静态策展目录（2026-12-16）：仅保留具备工具调用/适合 Agent 项目的模型 id；纯对话向已剔除。免费策略仍可能变动，以商家官网为准。",
+  "note": "静态策展目录：仅保留具备工具调用/适合 Agent 项目的模型 id。contextTokens/maxOutputTokens 仅供工具 modelPolicy 软评估，不写入 Agent 接线；真实额度由上游与 Agent 运行时决定。",
   "providers": [
     {
       "id": "discount-token",
@@ -34,19 +34,13 @@
       "modelProfiles": {
         "deepseek-v4.1-flash-1214": {
           "agentTier": "standard",
-          "contextTokens": 128000,
-          "maxOutputTokens": 65536,
-          "notes": "与官方 deepseek-flash 对齐：非 reasoning；避免思考预算挤占输出导致 DSH max-tokens 截断"
+          "notes": "官方 deepseek-flash 线；额度不由 Free Token 写入 Agent，仅作策展标注"
         },
         "deepseek-v4.1-flash": {
-          "agentTier": "standard",
-          "contextTokens": 128000,
-          "maxOutputTokens": 65536
+          "agentTier": "standard"
         },
         "deepseek-v4.1-flash-1017": {
-          "agentTier": "standard",
-          "contextTokens": 128000,
-          "maxOutputTokens": 65536
+          "agentTier": "standard"
         }
       },
       "quotaHint": "批发价约官方 4.5 折起；按量计费，余额在控制台查看",
